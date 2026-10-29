@@ -1,0 +1,52 @@
+site_name: MivaLabs Feed Builder
+site_description: Build product and category feeds for sales channels in Miva, and precompute feed rows for large catalogs.
+docs_dir: docs
+site_dir: site
+
+theme:
+  name: mkdocs
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - tables
+  - toc:
+      permalink: true
+
+nav:
+  - Home: index.md
+  - Getting started:
+      - Install the module: getting-started/install.md
+      - Build your first feed: getting-started/first-feed.md
+      - Feed Builder or Data Builder: getting-started/choosing.md
+  - Feed Builder:
+      - Overview: feed-builder/index.md
+      - Source tab: feed-builder/source.md
+      - Feed Fields tab: feed-builder/feed-fields.md
+      - Header and Footer tabs: feed-builder/header-footer.md
+      - Preview tab: feed-builder/preview.md
+      - Running and delivering feeds: feed-builder/running.md
+      - Variants: feed-builder/variants.md
+  - Data Builder:
+      - Overview: data-builder/index.md
+      - Set up a field: data-builder/setup.md
+      - Scheduled tasks: data-builder/scheduled-tasks.md
+      - Use with Feed Builder: data-builder/with-feed-builder.md
+  - Channel feeds:
+      - Ready-made files: channels/index.md
+      - Product identifiers and custom fields: channels/custom-fields.md
+      - Google Merchant Center: channels/google.md
+      - Microsoft Merchant Center: channels/microsoft.md
+      - Meta catalog: channels/meta.md
+      - Pinterest catalog: channels/pinterest.md
+      - ChatGPT product feed: channels/chatgpt.md
+  - Reference:
+      - Field sources: reference/field-sources.md
+      - Transforms and conditions: reference/transforms-conditions.md
+      - Header and footer tokens: reference/tokens.md
+      - Output formats: reference/output-formats.md
+      - Provisioning XML: reference/provisioning.md
+      - Change notifications: reference/notifications.md
+      - Limits: reference/limits.md
+  - Troubleshooting: troubleshooting.md
