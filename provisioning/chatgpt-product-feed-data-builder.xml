@@ -32,7 +32,7 @@
 	Don't run All Products again in the meantime; if you do, it continues where it left off.
 -->
 <Provision>
-	<Store code="ML">
+	<Store code="YOUR_STORE_CODE">
 
 		<!-- Data Builder: stores the finished row of every product and variant. The field is
 		     listed on the MivaLabs Data Builder tab under Settings > Utilities. -->
