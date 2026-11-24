@@ -38,6 +38,18 @@ Required by OpenAI: item_id, title, description, url, brand, seller_name, image_
 | group_id | Item Group ID | The product code on variant rows |
 | color, size, material, pattern | Attributes | Left out when the product has none |
 | listing_has_variations | Item Group ID | `true` on variant rows, `false` otherwise |
+| variant_dict | (Variant Options) | The variant's options as JSON, for example `{"color":"Black","size":"10"}`. Empty on product rows. |
 | product_category | Category Path | |
 
 `listing_has_variations` uses conditional output: when Item Group ID is not empty, write `true`; otherwise write `false`.
+
+OpenAI requires `variant_dict` on every variant row. Its keys are your attribute codes, so attributes coded `color` and `size` give `{"color":"Black","size":"10"}`. See [Variant options as JSON](../feed-builder/variants.md#variant-options-as-json).
+
+## Feeds imported before 1.0.1
+
+A ChatGPT feed imported with version 1.0.0 has no `variant_dict` column. Updating the module doesn't change existing feeds. To add the column, either:
+
+- open the feed's Feed Fields tab, add a field with source **(Variant Options)** and output name `variant_dict`, and save; or
+- import the updated `chatgpt-product-feed.xml` again. Its `Page_Update` replaces the feed's settings with the file's. The import reports that the feed and its tasks already exist; those lines can be ignored.
+
+For the Data Builder version, also add `variant_dict` to the column line on the feed's Header tab, after `listing_has_variations`, and run the field's All Products task so the stored rows get the new column.

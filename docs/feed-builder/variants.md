@@ -43,6 +43,24 @@ Example: a T-shirt with Color (Red, Blue) and Size (S, M) gives:
 
 The ready-made channel files map `color`, `size`, `material` and `pattern`. If your attributes use other codes, such as `colour` or `shoe_size`, change `source=` to your codes. Each column is left out of the row when the product has no such attribute.
 
+## Variant options as JSON
+
+Some channels want all of a variant's options in one column. OpenAI's ChatGPT feed calls it `variant_dict` and requires it on variant rows. Map the **(Variant Options)** source to that column.
+
+On a variant row it writes a JSON object of attribute code to option, in the variant's attribute order:
+
+| id | item_group_id | variant_dict |
+|---|---|---|
+| TEE-RED-S | TEE | `{"color":"Red","size":"S"}` |
+| TEE-RED-M | TEE | `{"color":"Red","size":"M"}` |
+
+- The keys are attribute codes, so name your attributes the way the channel expects, such as `color` and `size`.
+- The values are option prompts, or option codes when the prompt is blank, the same as the attribute columns.
+- A product row, or a variant with no options, gets an empty value.
+- In a CSV the cell is quoted and its quotes doubled, as the CSV format requires. In a JSON feed it's a string holding the JSON object.
+
+(Variant Options) was added in version 1.0.1.
+
 ## Links that open the variant
 
 Variant rows link to the product page with `?Variant_ID=` added (or `&Variant_ID=` when the URL already has a query string), for example:

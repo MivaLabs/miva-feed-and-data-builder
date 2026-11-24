@@ -27,7 +27,7 @@
 	<MvASSIGN NAME = "l.module:code"		VALUE = "mivalabsfeedbuilder">
 	<MvASSIGN NAME = "l.module:name"		VALUE = "MivaLabs Feed Builder">
 	<MvASSIGN NAME = "l.module:provider"	VALUE = "MivaLabs">
-	<MvASSIGN NAME = "l.module:version"		VALUE = "1.0000">
+	<MvASSIGN NAME = "l.module:version"		VALUE = "1.0100">
 	<MvASSIGN NAME = "l.module:api_ver"		VALUE = "10.08">
 	<MvASSIGN NAME = "l.module:description"	VALUE = "Builds product and category feeds for Google, Microsoft, Meta, Pinterest, ChatGPT and other channels as CSV, tab or pipe-delimited text, JSON or XML, mapped in the admin with no templates to edit. The Data Builder stores each product's and variant's finished feed row and recomputes only what changes, so feeds for large catalogs build in seconds.">
 	<MvASSIGN NAME = "l.module:features"	VALUE = "util, vis_util, json, feed, component, component_prov, skins, data_store, scheduledtask, not_prod, not_cat, not_inventory, not_variant, not_prodimage, provision_store, fields_prod, fields_prod_map, fields_cat, fields_cat_map">
@@ -53,8 +53,29 @@
 	<MvFUNCTIONRETURN VALUE = "{ FeedDataField_API_Module_Uninstall_Store( l.module ) }">
 </MvFUNCTION>
 
-<MvCOMMENT>Required by the data_store feature. 1.0.0 is the first release, so there is nothing to upgrade.</MvCOMMENT>
+<MvCOMMENT>
+	|
+	| Called for each store where the module is installed when the module is updated under Settings >
+	| Domain Settings > Modules. version is the version being replaced (1.0000 for 1.0.0). Each
+	| release adds a step guarded by its own version, so a store that skips releases runs every step
+	| it missed, in order. Return 0 with the error set to stop the update.
+	|
+	| 1.0100 (1.0.1): adds the (Variant Options) source. It's code only: no table, settings item,
+	| page or scheduled task changes, so existing feeds, Data Builder fields and stored values carry
+	| over as they are. Feeds and fields that should output variant_dict get it by adding a
+	| (Variant Options) field; nothing is changed for them.
+	|
+</MvCOMMENT>
 <MvFUNCTION NAME = "Module_Upgrade_Store" PARAMETERS = "module var, version" STANDARDOUTPUTLEVEL = "">
+	<MvIF EXPR = "{ l.version LT 1.0100 }">
+		<MvASSIGN NAME = "l.discard" VALUE = "{ FeedBuilder_Upgrade_1_0_1( l.module ) }">
+	</MvIF>
+
+	<MvFUNCTIONRETURN VALUE = 1>
+</MvFUNCTION>
+
+<MvCOMMENT>Upgrade step for 1.0.1. Nothing in the store changes; see Module_Upgrade_Store.</MvCOMMENT>
+<MvFUNCTION NAME = "FeedBuilder_Upgrade_1_0_1" PARAMETERS = "module var" STANDARDOUTPUTLEVEL = "">
 	<MvFUNCTIONRETURN VALUE = 1>
 </MvFUNCTION>
 
@@ -2723,9 +2744,10 @@
 			if (IS_PRODUCT) {
 				html += option('__main_image__', '(Main Image)', current === '__main_image__');
 				html += option('__additional_images__', '(Additional Images)', current === '__additional_images__');
+				html += option('__variant_options__', '(Variant Options)', current === '__variant_options__');
 			}
 		}
-		var listed = (current === '__constant__' || current === '__main_image__' || current === '__additional_images__');
+		var listed = (current === '__constant__' || current === '__main_image__' || current === '__additional_images__' || current === '__variant_options__');
 		for (var k = 0; k < CATALOG.length; k++) { if (CATALOG[k].code === current) { listed = true; } }
 		if (current && !listed) {
 			html += option(current, current + ' (no longer listed)', true);
@@ -3273,6 +3295,10 @@
 		<MvFUNCTIONRETURN VALUE = "{ FeedBuilder_Record_Additional_Images( l.record ) }">
 	</MvIF>
 
+	<MvIF EXPR = "{ l.field_code EQ '__variant_options__' }">
+		<MvFUNCTIONRETURN VALUE = "{ FeedBuilder_Variant_Options_JSON( l.record ) }">
+	</MvIF>
+
 	<MvCOMMENT>A variant row links to its master product's page with that variant selected.</MvCOMMENT>
 	<MvIF EXPR = "{ l.field_code EQ 'product_url' }">
 		<MvIF EXPR = "{ NOT ISNULL l.record:__variant_id }">
@@ -3488,6 +3514,49 @@
 	</MvREFERENCEARRAY>
 
 	<MvFUNCTIONRETURN VALUE = "{ l.typed }">
+</MvFUNCTION>
+
+<MvCOMMENT>
+	|
+	| The (Variant Options) source: a variant row's options as a JSON object of attribute code to
+	| option prompt (the option code when the prompt is blank), in the variant's attribute order, for
+	| example {"color":"Black","size":"10"}. This is the variant_dict field of OpenAI's product feed.
+	| An attribute that appears twice keeps its first option, and empty codes or values are skipped,
+	| since the spec requires non-empty keys and values. Empty on a product row or a variant with no
+	| options.
+	|
+</MvCOMMENT>
+<MvFUNCTION NAME = "FeedBuilder_Variant_Options_JSON" PARAMETERS = "record var" STANDARDOUTPUTLEVEL = "">
+	<MvIF EXPR = "{ ISNULL l.record:__variant_options }">
+		<MvFUNCTIONRETURN VALUE = "">
+	</MvIF>
+
+	<MvASSIGN NAME = "l.qt"		VALUE = "{ asciichar( 34 ) }">
+	<MvASSIGN NAME = "l.out"	VALUE = "">
+	<MvASSIGN NAME = "l.seen"	VALUE = ",">
+
+	<MvFOREACH ITERATOR = "l.dim" ARRAY = "l.record:__variant_options">
+		<MvASSIGN NAME = "l.code"	VALUE = "{ trim( l.dim:attr_code ) }">
+		<MvASSIGN NAME = "l.value"	VALUE = "{ trim( l.dim:option_value ) }">
+
+		<MvIF EXPR = "{ NOT len( l.code ) OR NOT len( l.value ) OR ( ( ',' $ tolower( l.code ) $ ',' ) IN l.seen ) }">
+			<MvFOREACHCONTINUE>
+		</MvIF>
+
+		<MvASSIGN NAME = "l.seen" VALUE = "{ l.seen $ tolower( l.code ) $ ',' }">
+
+		<MvIF EXPR = "{ len( l.out ) }">
+			<MvASSIGN NAME = "l.out" VALUE = "{ l.out $ ',' }">
+		</MvIF>
+
+		<MvASSIGN NAME = "l.out" VALUE = "{ l.out $ l.qt $ FeedBuilder_JSON_Encode_String( l.code ) $ l.qt $ ':' $ l.qt $ FeedBuilder_JSON_Encode_String( l.value ) $ l.qt }">
+	</MvFOREACH>
+
+	<MvIF EXPR = "{ NOT len( l.out ) }">
+		<MvFUNCTIONRETURN VALUE = "">
+	</MvIF>
+
+	<MvFUNCTIONRETURN VALUE = "{ '{' $ l.out $ '}' }">
 </MvFUNCTION>
 
 <MvCOMMENT>
@@ -4946,6 +5015,8 @@
 		<MvREFERENCEARRAY NAME = "l.dimensions" VARIABLE = "l.product_dimensions">
 			<MvMEMBER NAME = "{ 'v' $ l.variant:variant_id }">
 		</MvREFERENCEARRAY>
+
+		<MvASSIGN NAME = "l.variant_product:__variant_options" VALUE = "{ l.dimensions }">
 
 		<MvASSIGN NAME = "l.suffix" VALUE = "">
 		<MvFOREACH ITERATOR = "l.dim" ARRAY = "l.dimensions">
@@ -8640,6 +8711,10 @@ So a Queued Records task running right after an All Records task is expected. Ru
 		<MvFUNCTIONRETURN VALUE = "{ FeedDataField_Record_Additional_Images( l.record ) }">
 	</MvIF>
 
+	<MvIF EXPR = "{ l.field_code EQ '__variant_options__' }">
+		<MvFUNCTIONRETURN VALUE = "{ FeedBuilder_Variant_Options_JSON( l.record ) }">
+	</MvIF>
+
 	<MvIF EXPR = "{ l.field_code EQ 'product_url' }">
 		<MvIF EXPR = "{ NOT ISNULL l.record:__master }">
 			<MvFUNCTIONRETURN VALUE = "{ FeedBuilder_Variant_URL( FeedDataField_Product_URL( l.record:__master:id, l.record:__master:code ), l.record:__variant_id ) }">
@@ -9487,6 +9562,8 @@ So a Queued Records task running right after an All Records task is expected. Ru
 	<MvFOREACH ITERATOR = "l.dim" ARRAY = "l.dimensions">
 		<MvASSIGN NAME = "l.vrecord" MEMBER = "{ l.dim:attr_code }" VALUE = "{ l.dim:option_value }">
 	</MvFOREACH>
+
+	<MvASSIGN NAME = "l.vrecord:__variant_options" VALUE = "{ l.dimensions }">
 
 	<MvASSIGN NAME = "l.vrecord:__master" VALUE = "{ l.vm:master }">
 
@@ -10492,9 +10569,10 @@ So a Queued Records task running right after an All Records task is expected. Ru
 			if (IS_PRODUCT) {
 				html += option('__main_image__', '(Main Image)', current === '__main_image__');
 				html += option('__additional_images__', '(Additional Images)', current === '__additional_images__');
+				html += option('__variant_options__', '(Variant Options)', current === '__variant_options__');
 			}
 		}
-		var listed = (current === '__constant__' || current === '__main_image__' || current === '__additional_images__');
+		var listed = (current === '__constant__' || current === '__main_image__' || current === '__additional_images__' || current === '__variant_options__');
 		for (var k = 0; k < CATALOG.length; k++) { if (CATALOG[k].code === current) { listed = true; } }
 		if (current && !listed) {
 			html += option(current, current + ' (no longer listed)', true);

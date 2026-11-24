@@ -4,12 +4,12 @@ MivaLabs Feed Builder is one compiled file:
 
 | File in this repository | Source |
 |---|---|
-| `mivalabsfeedbuilder_1.0.0.mvc` | `mivalabsfeedbuilder_1.0.0.mv` |
+| `mivalabsfeedbuilder_1.0.1.mvc` | `mivalabsfeedbuilder_1.0.1.mv` |
 
 ## Install
 
 1. In the admin, go to **Settings > Domain Settings > Modules**.
-2. Click **Add Module** and upload `mivalabsfeedbuilder_1.0.0.mvc`.
+2. Click **Add Module** and upload `mivalabsfeedbuilder_1.0.1.mvc`.
 3. Go to **Settings > Utilities** and click **Install** on MivaLabs Feed Builder.
 
 The module does nothing in a store until it's installed there: uploading it to the domain creates no tables, settings or tasks. After installing:
@@ -23,7 +23,15 @@ Miva lists every feed module uploaded to the domain under Add Feed, installed or
 
 ## Update
 
-Upload the new `.mvc` on **Settings > Domain Settings > Modules** with the module's update option. Copying the file onto the server isn't enough: Miva reads the module's feature list when the file is uploaded.
+1. Go to **Settings > Domain Settings > Modules** and open MivaLabs Feed Builder.
+2. Upload the new `.mvc` with the module's update option and click **Update**.
+
+Copying the file onto the server isn't enough: Miva reads the module's feature list and version when the file is uploaded. Miva then runs the module's update step in every store where it's installed. Feeds, Data Builder fields, stored values and scheduled tasks are kept.
+
+| Version | Changes | Store changes on update |
+|---|---|---|
+| 1.0.1 | Adds the (Variant Options) source, for the `variant_dict` column of the ChatGPT feed. The ChatGPT channel files map it. | None. Existing feeds aren't changed; see [Feeds imported before 1.0.1](../channels/chatgpt.md#feeds-imported-before-101). |
+| 1.0.0 | First release | |
 
 ## What the install creates
 

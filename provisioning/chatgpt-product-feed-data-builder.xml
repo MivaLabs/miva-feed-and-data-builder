@@ -85,6 +85,7 @@
 						<Condition field="item_group_id" operator="is_not_empty" output="true" />
 						<ConditionsDefault>false</ConditionsDefault>
 					</Field>
+					<Field source="__variant_options__" output="variant_dict" />
 					<Field level="master" source="category_path" output="product_category" />
 				</FieldMap>
 			</Item>
@@ -157,7 +158,7 @@
 				<FieldMap>
 					<Field source="chatgpt_product_feed_data" output="row" transform="raw_row" />
 				</FieldMap>
-				<HeaderText><![CDATA[item_id,title,description,url,brand,seller_name,image_url,additional_image_urls,availability,price,sale_price,condition,group_id,color,size,material,pattern,listing_has_variations,product_category{{newline}}]]></HeaderText>
+				<HeaderText><![CDATA[item_id,title,description,url,brand,seller_name,image_url,additional_image_urls,availability,price,sale_price,condition,group_id,color,size,material,pattern,listing_has_variations,variant_dict,product_category{{newline}}]]></HeaderText>
 			</Item>
 		</Page_Update>
 
