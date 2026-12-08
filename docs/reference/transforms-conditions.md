@@ -7,7 +7,7 @@ A transform changes a field's value before it's written. In provisioning XML, us
 | Code | Label | What it does |
 |---|---|---|
 | `none` | none | Writes the value as is. The default. |
-| `strip_html` | strip HTML | Removes HTML tags, decodes HTML entities (`&nbsp;` becomes a space, `&amp;` becomes `&`, `&#8212;` becomes `—`), turns line breaks and tabs into spaces, collapses repeated spaces and trims the ends. Keeps descriptions on one line, which CSV channels need. Entity decoding was added in 1.0.2. |
+| `strip_html` | strip HTML | Removes HTML comments (`<!-- ... -->`, text included) and HTML tags, decodes HTML entities (`&nbsp;` becomes a space, `&amp;` becomes `&`, `&#8212;` becomes `—`), turns line breaks and tabs into spaces, collapses repeated spaces and trims the ends. Keeps descriptions on one line, which CSV channels need. Comment removal and entity decoding were added in 1.0.2. |
 | `full_image_url` | full image URL | Turns each comma-separated image path into a full URL using the domain's graphics root. Main Image and Additional Images do this already. |
 | `raw_json` | embed as raw JSON (no escaping) | JSON output only. Writes the value as JSON instead of a quoted string. Use it for a value that's already JSON. |
 | `raw_row` | Use Value as Feed | Writes the value as the whole row. Only works when it's the only field. See [Use with Feed Builder](../data-builder/with-feed-builder.md). |

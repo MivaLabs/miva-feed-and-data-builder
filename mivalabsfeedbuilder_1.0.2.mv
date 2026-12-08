@@ -66,8 +66,8 @@
 	| (Variant Options) field; nothing is changed for them.
 	|
 	| 1.0200 (1.0.2): code only. Filters are applied to each variant row (with the variant's own
-	| price) instead of the master, image URLs are percent-encoded, strip HTML also decodes HTML
-	| entities, and a variant part shared by more than one product gets a unique code under every
+	| price) instead of the master, image URLs are percent-encoded, strip HTML also removes HTML
+	| comments and decodes HTML entities, and a variant part shared by more than one product gets a unique code under every
 	| product but the first (see FeedBuilder_Load_Shared_Parts). Nothing stored changes.
 	|
 </MvCOMMENT>
@@ -4677,13 +4677,51 @@
 
 <MvCOMMENT>
 	|
-	| The "strip HTML" transform: tags removed, then HTML entities decoded (miva_html_strip leaves
-	| "&nbsp;", "&amp;" and "&#8212;" as they are, and channels show them literally), then whitespace
-	| collapsed to single spaces.
+	| The "strip HTML" transform: HTML comments removed (miva_html_strip keeps them whole, text and
+	| all), then tags removed, then HTML entities decoded (miva_html_strip also leaves "&nbsp;",
+	| "&amp;" and "&#8212;" as they are, and channels show them literally), then whitespace collapsed
+	| to single spaces.
 	|
 </MvCOMMENT>
 <MvFUNCTION NAME = "FeedBuilder_Strip_HTML" PARAMETERS = "value" STANDARDOUTPUTLEVEL = "">
-	<MvFUNCTIONRETURN VALUE = "{ FeedBuilder_Single_Line( FeedBuilder_Decode_Entities( miva_html_strip( l.value, '' ) ) ) }">
+	<MvFUNCTIONRETURN VALUE = "{ FeedBuilder_Single_Line( FeedBuilder_Decode_Entities( miva_html_strip( FeedBuilder_Strip_HTML_Comments( l.value ), '' ) ) ) }">
+</MvFUNCTION>
+
+<MvCOMMENT>
+	|
+	| Removes every HTML comment, "<!--" through the next "-->", including conditional comments such
+	| as "<!--[if mso]>...<![endif]-->" and comments holding tags or ">". A comment with no "-->" runs
+	| to the end of the value, as in a browser.
+	|
+</MvCOMMENT>
+<MvFUNCTION NAME = "FeedBuilder_Strip_HTML_Comments" PARAMETERS = "value" STANDARDOUTPUTLEVEL = "">
+	<MvIF EXPR = "{ NOT ( '<!--' IN l.value ) }">
+		<MvFUNCTIONRETURN VALUE = "{ l.value }">
+	</MvIF>
+
+	<MvASSIGN NAME = "l.out"	VALUE = "">
+	<MvASSIGN NAME = "l.rest"	VALUE = "{ l.value }">
+
+	<MvWHILE EXPR = "{ len( l.rest ) }">
+		<MvASSIGN NAME = "l.open" VALUE = "{ '<!--' IN l.rest }">
+		<MvIF EXPR = "{ NOT l.open }">
+			<MvASSIGN NAME = "l.out" VALUE = "{ l.out $ l.rest }">
+			<MvWHILESTOP>
+		</MvIF>
+
+		<MvCOMMENT>A space stands in for the comment, so the words on either side stay apart.</MvCOMMENT>
+		<MvASSIGN NAME = "l.out"	VALUE = "{ l.out $ substring( l.rest, 1, l.open - 1 ) $ ' ' }">
+		<MvASSIGN NAME = "l.rest"	VALUE = "{ substring( l.rest, l.open + 4, len( l.rest ) - l.open - 3 ) }">
+
+		<MvASSIGN NAME = "l.close" VALUE = "{ '-->' IN l.rest }">
+		<MvIF EXPR = "{ NOT l.close }">
+			<MvWHILESTOP>
+		</MvIF>
+
+		<MvASSIGN NAME = "l.rest" VALUE = "{ substring( l.rest, l.close + 3, len( l.rest ) - l.close - 2 ) }">
+	</MvWHILE>
+
+	<MvFUNCTIONRETURN VALUE = "{ l.out }">
 </MvFUNCTION>
 
 <MvCOMMENT>
