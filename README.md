@@ -102,7 +102,12 @@ Feeds, Data Builder fields, stored rows and scheduled tasks are kept.
 | `mivalabsfeedbuilder_1.0.2.mvc` | The module. Upload this one. |
 | `mivalabsfeedbuilder_1.0.2.mv` | Source code |
 | `provisioning/` | Ready-made channel feed files |
+| `LICENSE` | MIT license |
 
 ## Support
 
 Open an issue on this repository with your Miva version, the channel and what you expected to see.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
