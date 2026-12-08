@@ -51,3 +51,6 @@ Thumbs.db
 
 # ProperDocs build output
 site/
+
+# Local doc snapshots
+*.zip
