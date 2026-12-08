@@ -10,7 +10,7 @@ Each variant row starts as a copy of its product, then takes these values from t
 
 | Field | Variant row value |
 |---|---|
-| code | The variant part's product code |
+| code | The variant part's product code. A part shared with another product can get a suffix; see [Parts shared by several products](#parts-shared-by-several-products). |
 | sku | The part's SKU, or its code when the SKU is blank |
 | name | The product name followed by the option names, for example `T-Shirt (Red, M)` |
 | price, cost, weight | Worked out by Miva for the variant, using the product's variant pricing setting |
@@ -24,7 +24,7 @@ Each variant row starts as a copy of its product, then takes these values from t
 
 Everything else, such as the link, active flag and taxable flag, comes from the product.
 
-Conditions on the Source tab are checked against the product before its variants are written.
+Conditions on the Source tab are checked against each variant row, with the variant's own code, price and stock. A variant that doesn't match is left out, and a product whose variants all fail writes no rows. Before 1.0.2 conditions were checked against the product, so a product priced at 0 with its prices on its options lost every variant to "Price greater than 0".
 
 ## Color, size and other attributes
 
@@ -60,6 +60,16 @@ On a variant row it writes a JSON object of attribute code to option, in the var
 - In a CSV the cell is quoted and its quotes doubled, as the CSV format requires. In a JSON feed it's a string holding the JSON object.
 
 (Variant Options) was added in version 1.0.1.
+
+## Parts shared by several products
+
+Some stores use one part in two products, for example the same 70x90 cloth sold as a tablecloth and as a flat sheet. Channels reject a feed that has the same item id twice, so from 1.0.2:
+
+- The product with the lowest id among the active products that use the part keeps the part's code.
+- Under every other product the code gets a hyphen and that product's code, for example `TCB10MLPDB-BSB00MLPDB`.
+- The SKU stays the part's SKU.
+
+With Use Value as Feed, a Data Builder field stores one row per part, computed under the product that keeps the code. The feed writes that row under that product only, so a shared part is listed once.
 
 ## Links that open the variant
 

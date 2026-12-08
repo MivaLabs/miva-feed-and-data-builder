@@ -4,12 +4,12 @@ MivaLabs Feed Builder is one compiled file:
 
 | File in this repository | Source |
 |---|---|
-| `mivalabsfeedbuilder_1.0.1.mvc` | `mivalabsfeedbuilder_1.0.1.mv` |
+| `mivalabsfeedbuilder_1.0.2.mvc` | `mivalabsfeedbuilder_1.0.2.mv` |
 
 ## Install
 
 1. In the admin, go to **Settings > Domain Settings > Modules**.
-2. Click **Add Module** and upload `mivalabsfeedbuilder_1.0.1.mvc`.
+2. Click **Add Module** and upload `mivalabsfeedbuilder_1.0.2.mvc`.
 3. Go to **Settings > Utilities** and click **Install** on MivaLabs Feed Builder.
 
 The module does nothing in a store until it's installed there: uploading it to the domain creates no tables, settings or tasks. After installing:
@@ -30,6 +30,7 @@ Copying the file onto the server isn't enough: Miva reads the module's feature l
 
 | Version | Changes | Store changes on update |
 |---|---|---|
+| 1.0.2 | Fixes for variant feeds and channel validation. Conditions are checked against each variant row, so a product priced at 0 with its prices on its options no longer loses its variants to "Price greater than 0". Image URLs are percent-encoded (`Blue Scarf.jpg` becomes `Blue%20Scarf.jpg`). Strip HTML also decodes entities such as `&nbsp;` and `&amp;`. A variant part used by more than one product gets a unique code under every product but the first; see [Parts shared by several products](../feed-builder/variants.md#parts-shared-by-several-products). | None. Feeds pick up the changes on their next build. Item ids of shared parts change under the products that don't own them. |
 | 1.0.1 | Adds the (Variant Options) source, for the `variant_dict` column of the ChatGPT feed. The ChatGPT channel files map it. | None. Existing feeds aren't changed; see [Feeds imported before 1.0.1](../channels/chatgpt.md#feeds-imported-before-101). |
 | 1.0.0 | First release | |
 

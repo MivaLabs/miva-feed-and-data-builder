@@ -52,7 +52,7 @@ Each condition has a field, an operator and a value. Choose whether a record mus
 
 The value box is hidden for **is empty** and **is not empty**.
 
-Conditions are checked against the product, before variants are expanded. A condition on Price checks the product's price, not each variant's.
+With **Include product variants** on, conditions are checked against each variant row, so a condition on Price checks the variant's price. A product without variants is checked as itself. Before 1.0.2 conditions were checked against the product only.
 
 Example: the ready-made files include products with a price above zero:
 

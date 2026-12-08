@@ -57,7 +57,7 @@ Image URLs use the domain's graphics root (Settings > Domain Settings, Root Dire
 | Transform | What it does |
 |---|---|
 | none | Writes the value as is |
-| strip HTML | Removes HTML tags and puts the text on one line |
+| strip HTML | Removes HTML tags, decodes entities such as `&nbsp;` and `&amp;`, and puts the text on one line |
 | full image URL | Turns an image path into a full URL |
 | embed as raw JSON (no escaping) | JSON output only: writes the value as JSON, not as a quoted string |
 | Use Value as Feed | Writes a Data Builder field's stored row as the whole row. Only works when it's the only field. |

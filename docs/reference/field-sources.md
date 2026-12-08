@@ -51,8 +51,8 @@ After these come every category custom field.
 | Source | Code in XML | Value |
 |---|---|---|
 | (Constant value) | `__constant__` | The `constant` text on every row |
-| (Main Image) | `__main_image__` | The image of the type in `image_type`, as a full URL |
-| (Additional Images) | `__additional_images__` | The images of the types in `image_types`, as full URLs, up to 10 |
+| (Main Image) | `__main_image__` | The image of the type in `image_type`, as a full URL. Spaces and other characters a URL can't hold are percent-encoded (1.0.2). |
+| (Additional Images) | `__additional_images__` | The images of the types in `image_types`, as full URLs, up to 10, encoded the same way |
 | (Variant Options) | `__variant_options__` | On a variant row, the variant's options as JSON, for example `{"color":"Black","size":"10"}`. Empty on other rows. See [Variant options as JSON](../feed-builder/variants.md#variant-options-as-json). Added in 1.0.1. |
 
 ## How values are worked out

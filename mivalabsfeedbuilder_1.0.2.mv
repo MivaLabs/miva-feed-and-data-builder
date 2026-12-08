@@ -27,7 +27,7 @@
 	<MvASSIGN NAME = "l.module:code"		VALUE = "mivalabsfeedbuilder">
 	<MvASSIGN NAME = "l.module:name"		VALUE = "MivaLabs Feed Builder">
 	<MvASSIGN NAME = "l.module:provider"	VALUE = "MivaLabs">
-	<MvASSIGN NAME = "l.module:version"		VALUE = "1.0100">
+	<MvASSIGN NAME = "l.module:version"		VALUE = "1.0200">
 	<MvASSIGN NAME = "l.module:api_ver"		VALUE = "10.08">
 	<MvASSIGN NAME = "l.module:description"	VALUE = "Builds product and category feeds for Google, Microsoft, Meta, Pinterest, ChatGPT and other channels as CSV, tab or pipe-delimited text, JSON or XML, mapped in the admin with no templates to edit. The Data Builder stores each product's and variant's finished feed row and recomputes only what changes, so feeds for large catalogs build in seconds.">
 	<MvASSIGN NAME = "l.module:features"	VALUE = "util, vis_util, json, feed, component, component_prov, skins, data_store, scheduledtask, not_prod, not_cat, not_inventory, not_variant, not_prodimage, provision_store, fields_prod, fields_prod_map, fields_cat, fields_cat_map">
@@ -65,10 +65,19 @@
 	| over as they are. Feeds and fields that should output variant_dict get it by adding a
 	| (Variant Options) field; nothing is changed for them.
 	|
+	| 1.0200 (1.0.2): code only. Filters are applied to each variant row (with the variant's own
+	| price) instead of the master, image URLs are percent-encoded, strip HTML also decodes HTML
+	| entities, and a variant part shared by more than one product gets a unique code under every
+	| product but the first (see FeedBuilder_Load_Shared_Parts). Nothing stored changes.
+	|
 </MvCOMMENT>
 <MvFUNCTION NAME = "Module_Upgrade_Store" PARAMETERS = "module var, version" STANDARDOUTPUTLEVEL = "">
 	<MvIF EXPR = "{ l.version LT 1.0100 }">
 		<MvASSIGN NAME = "l.discard" VALUE = "{ FeedBuilder_Upgrade_1_0_1( l.module ) }">
+	</MvIF>
+
+	<MvIF EXPR = "{ l.version LT 1.0200 }">
+		<MvASSIGN NAME = "l.discard" VALUE = "{ FeedBuilder_Upgrade_1_0_2( l.module ) }">
 	</MvIF>
 
 	<MvFUNCTIONRETURN VALUE = 1>
@@ -76,6 +85,11 @@
 
 <MvCOMMENT>Upgrade step for 1.0.1. Nothing in the store changes; see Module_Upgrade_Store.</MvCOMMENT>
 <MvFUNCTION NAME = "FeedBuilder_Upgrade_1_0_1" PARAMETERS = "module var" STANDARDOUTPUTLEVEL = "">
+	<MvFUNCTIONRETURN VALUE = 1>
+</MvFUNCTION>
+
+<MvCOMMENT>Upgrade step for 1.0.2. Nothing in the store changes; see Module_Upgrade_Store.</MvCOMMENT>
+<MvFUNCTION NAME = "FeedBuilder_Upgrade_1_0_2" PARAMETERS = "module var" STANDARDOUTPUTLEVEL = "">
 	<MvFUNCTIONRETURN VALUE = 1>
 </MvFUNCTION>
 
@@ -1883,11 +1897,8 @@
 
 			<MvFOREACH ITERATOR = "l.product" ARRAY = "l.products">
 
-				<MvIF EXPR = "{ FeedBuilder_Filter_Matches( l.product, l.catalog, l.filter, 'product' ) }">
-
-					<MvASSIGN NAME = "l.discard" VALUE = "{ FeedBuilder_Emit_Product_Rows( l.product, l.catalog, l.fieldmap, l.settings:expand_variants, 0, l.rows, l.row_count ) }">
-
-				</MvIF>
+				<MvCOMMENT>FeedBuilder_Emit_Product_Rows applies the filter: to each variant row when variants are expanded, otherwise to the product.</MvCOMMENT>
+				<MvASSIGN NAME = "l.discard" VALUE = "{ FeedBuilder_Emit_Product_Rows( l.product, l.catalog, l.fieldmap, l.filter, l.settings:expand_variants, 0, l.rows, l.row_count ) }">
 			</MvFOREACH>
 
 			<MvASSIGN NAME = "l.discard" VALUE = "{ FeedBuilder_Stream_Batch( l.format, l.delimiter, l.fieldmap, l.rows, l.row_count, l.any_row_emitted ) }">
@@ -3189,9 +3200,7 @@
 					<MvFOREACHSTOP>
 				</MvIF>
 
-				<MvIF EXPR = "{ FeedBuilder_Filter_Matches( l.product, l.catalog, l.filter, 'product' ) }">
-					<MvASSIGN NAME = "l.discard" VALUE = "{ FeedBuilder_Emit_Product_Rows( l.product, l.catalog, l.fieldmap, l.fields:expand_variants, 10, l.rows, l.sample_count ) }">
-				</MvIF>
+				<MvASSIGN NAME = "l.discard" VALUE = "{ FeedBuilder_Emit_Product_Rows( l.product, l.catalog, l.fieldmap, l.filter, l.fields:expand_variants, 10, l.rows, l.sample_count ) }">
 			</MvFOREACH>
 
 			<MvASSIGN NAME = "l.scanned" VALUE = "{ l.scanned + l.batch_returned }">
@@ -3705,14 +3714,79 @@
 <MvCOMMENT>One image path as a full URL: relative paths under the Root Directory for Graphics (FeedBuilder_Image_Base), paths starting with "/" on the store's domain, full URLs unchanged.</MvCOMMENT>
 <MvFUNCTION NAME = "FeedBuilder_Image_URL" PARAMETERS = "path" STANDARDOUTPUTLEVEL = "">
 	<MvIF EXPR = "{ ( substring( l.path, 1, 7 ) EQ 'http://' ) OR ( substring( l.path, 1, 8 ) EQ 'https://' ) }">
-		<MvFUNCTIONRETURN VALUE = "{ l.path }">
+		<MvFUNCTIONRETURN VALUE = "{ FeedBuilder_URL_Encode_Path( l.path ) }">
 	</MvIF>
 
 	<MvIF EXPR = "{ substring( l.path, 1, 1 ) EQ '/' }">
-		<MvFUNCTIONRETURN VALUE = "{ FeedBuilder_Domain_Origin() $ l.path }">
+		<MvFUNCTIONRETURN VALUE = "{ FeedBuilder_URL_Encode_Path( FeedBuilder_Domain_Origin() $ l.path ) }">
 	</MvIF>
 
-	<MvFUNCTIONRETURN VALUE = "{ FeedBuilder_Image_Base() $ l.path }">
+	<MvFUNCTIONRETURN VALUE = "{ FeedBuilder_URL_Encode_Path( FeedBuilder_Image_Base() $ l.path ) }">
+</MvFUNCTION>
+
+<MvCOMMENT>
+	|
+	| Percent-encodes the path of a URL ("Blue Scarf.jpg" becomes "Blue%20Scarf.jpg"), since Miva
+	| stores image paths as uploaded and channels reject URLs with spaces. The scheme and host, the
+	| "/" separators and any query string are kept as they are. A path segment that already holds a
+	| "%" and no space is taken as encoded and left alone, so encoded paths aren't encoded twice.
+	|
+</MvCOMMENT>
+<MvFUNCTION NAME = "FeedBuilder_URL_Encode_Path" PARAMETERS = "url" STANDARDOUTPUTLEVEL = "">
+	<MvASSIGN NAME = "l.prefix"	VALUE = "">
+	<MvASSIGN NAME = "l.path"	VALUE = "{ l.url }">
+
+	<MvASSIGN NAME = "l.scheme_end" VALUE = "{ '://' IN l.path }">
+	<MvIF EXPR = "{ l.scheme_end }">
+		<MvASSIGN NAME = "l.after"		VALUE = "{ substring( l.path, l.scheme_end + 3, len( l.path ) - l.scheme_end - 2 ) }">
+		<MvASSIGN NAME = "l.host_end"	VALUE = "{ '/' IN l.after }">
+		<MvIF EXPR = "{ NOT l.host_end }">
+			<MvFUNCTIONRETURN VALUE = "{ l.url }">
+		</MvIF>
+
+		<MvASSIGN NAME = "l.prefix"	VALUE = "{ substring( l.path, 1, l.scheme_end + 1 + l.host_end ) }">
+		<MvASSIGN NAME = "l.path"	VALUE = "{ substring( l.after, l.host_end, len( l.after ) - l.host_end + 1 ) }">
+	</MvIF>
+
+	<MvASSIGN NAME = "l.query"	VALUE = "">
+	<MvASSIGN NAME = "l.qpos"	VALUE = "{ '?' IN l.path }">
+	<MvIF EXPR = "{ l.qpos }">
+		<MvASSIGN NAME = "l.query"	VALUE = "{ substring( l.path, l.qpos, len( l.path ) - l.qpos + 1 ) }">
+		<MvASSIGN NAME = "l.path"	VALUE = "{ substring( l.path, 1, l.qpos - 1 ) }">
+	</MvIF>
+
+	<MvASSIGN NAME = "l.out"	VALUE = "">
+	<MvASSIGN NAME = "l.rest"	VALUE = "{ l.path }">
+	<MvWHILE EXPR = "{ len( l.rest ) }">
+		<MvASSIGN NAME = "l.slash" VALUE = "{ '/' IN l.rest }">
+		<MvIF EXPR = "{ l.slash }">
+			<MvASSIGN NAME = "l.segment"	VALUE = "{ substring( l.rest, 1, l.slash - 1 ) }">
+			<MvASSIGN NAME = "l.rest"		VALUE = "{ substring( l.rest, l.slash + 1, len( l.rest ) - l.slash ) }">
+			<MvASSIGN NAME = "l.out"		VALUE = "{ l.out $ FeedBuilder_URL_Encode_Segment( l.segment ) $ '/' }">
+		<MvELSE>
+			<MvASSIGN NAME = "l.out"		VALUE = "{ l.out $ FeedBuilder_URL_Encode_Segment( l.rest ) }">
+			<MvASSIGN NAME = "l.rest"		VALUE = "">
+		</MvIF>
+	</MvWHILE>
+
+	<MvFUNCTIONRETURN VALUE = "{ l.prefix $ l.out $ l.query }">
+</MvFUNCTION>
+
+<MvCOMMENT>One path segment, percent-encoded. encodeattribute writes spaces as "+", which in a path is a literal plus, so they become %20; characters that are valid in a path are put back.</MvCOMMENT>
+<MvFUNCTION NAME = "FeedBuilder_URL_Encode_Segment" PARAMETERS = "segment" STANDARDOUTPUTLEVEL = "">
+	<MvIF EXPR = "{ NOT len( l.segment ) }">
+		<MvFUNCTIONRETURN VALUE = "">
+	</MvIF>
+
+	<MvIF EXPR = "{ ( '%' IN l.segment ) AND NOT ( ' ' IN l.segment ) }">
+		<MvFUNCTIONRETURN VALUE = "{ l.segment }">
+	</MvIF>
+
+	<MvASSIGN NAME = "l.out" VALUE = "{ glosub( encodeattribute( l.segment ), '+', '%20' ) }">
+	<MvASSIGN NAME = "l.out" VALUE = "{ glosub( glosub( glosub( glosub( glosub( glosub( l.out, '%21', '!' ), '%24', '$' ), '%26', '&' ), '%27', asciichar( 39 ) ), '%28', '(' ), '%29', ')' ) }">
+	<MvASSIGN NAME = "l.out" VALUE = "{ glosub( glosub( glosub( glosub( glosub( glosub( glosub( glosub( l.out, '%2A', '*' ), '%2B', '+' ), '%2C', ',' ), '%3A', ':' ), '%3B', ';' ), '%3D', '=' ), '%40', '@' ), '%7E', '~' ) }">
+
+	<MvFUNCTIONRETURN VALUE = "{ l.out }">
 </MvFUNCTION>
 
 <MvCOMMENT>
@@ -4407,7 +4481,7 @@
 </MvCOMMENT>
 <MvFUNCTION NAME = "FeedBuilder_Apply_Transform" PARAMETERS = "value, transform" STANDARDOUTPUTLEVEL = "">
 	<MvIF EXPR = "{ l.transform EQ 'strip_html' }">
-		<MvFUNCTIONRETURN VALUE = "{ FeedBuilder_Single_Line( miva_html_strip( l.value, '' ) ) }">
+		<MvFUNCTIONRETURN VALUE = "{ FeedBuilder_Strip_HTML( l.value ) }">
 	<MvELSEIF EXPR = "{ l.transform EQ 'full_image_url' AND len( l.value ) }">
 		<MvCOMMENT>A comma-separated list (Additional Images) gets each path converted.</MvCOMMENT>
 		<MvASSIGN NAME = "l.out"	VALUE = "">
@@ -4599,6 +4673,118 @@
 	</MvWHILE>
 
 	<MvFUNCTIONRETURN VALUE = "{ '[' $ l.out $ ']' }">
+</MvFUNCTION>
+
+<MvCOMMENT>
+	|
+	| The "strip HTML" transform: tags removed, then HTML entities decoded (miva_html_strip leaves
+	| "&nbsp;", "&amp;" and "&#8212;" as they are, and channels show them literally), then whitespace
+	| collapsed to single spaces.
+	|
+</MvCOMMENT>
+<MvFUNCTION NAME = "FeedBuilder_Strip_HTML" PARAMETERS = "value" STANDARDOUTPUTLEVEL = "">
+	<MvFUNCTIONRETURN VALUE = "{ FeedBuilder_Single_Line( FeedBuilder_Decode_Entities( miva_html_strip( l.value, '' ) ) ) }">
+</MvFUNCTION>
+
+<MvCOMMENT>
+	|
+	| Decodes HTML entities: numeric (&#8212; and &#x2014;) and the named ones product descriptions
+	| use. A non-breaking space becomes a plain space. Unknown names and malformed entities are left
+	| as they are. Characters are written as UTF-8.
+	|
+</MvCOMMENT>
+<MvFUNCTION NAME = "FeedBuilder_Decode_Entities" PARAMETERS = "value" STANDARDOUTPUTLEVEL = "">
+	<MvIF EXPR = "{ NOT ( '&' IN l.value ) }">
+		<MvFUNCTIONRETURN VALUE = "{ l.value }">
+	</MvIF>
+
+	<MvASSIGN NAME = "l.out"	VALUE = "">
+	<MvASSIGN NAME = "l.rest"	VALUE = "{ l.value }">
+
+	<MvWHILE EXPR = "{ len( l.rest ) }">
+		<MvASSIGN NAME = "l.amp" VALUE = "{ '&' IN l.rest }">
+		<MvIF EXPR = "{ NOT l.amp }">
+			<MvASSIGN NAME = "l.out"	VALUE = "{ l.out $ l.rest }">
+			<MvWHILESTOP>
+		</MvIF>
+
+		<MvASSIGN NAME = "l.out"	VALUE = "{ l.out $ substring( l.rest, 1, l.amp - 1 ) }">
+		<MvASSIGN NAME = "l.rest"	VALUE = "{ substring( l.rest, l.amp, len( l.rest ) - l.amp + 1 ) }">
+
+		<MvASSIGN NAME = "l.semi" VALUE = "{ ';' IN substring( l.rest, 1, 12 ) }">
+		<MvIF EXPR = "{ l.semi GT 2 }">
+			<MvASSIGN NAME = "l.char" VALUE = "{ FeedBuilder_Entity_Char( substring( l.rest, 2, l.semi - 2 ) ) }">
+			<MvIF EXPR = "{ len( l.char ) }">
+				<MvASSIGN NAME = "l.out"	VALUE = "{ l.out $ l.char }">
+				<MvASSIGN NAME = "l.rest"	VALUE = "{ substring( l.rest, l.semi + 1, len( l.rest ) - l.semi ) }">
+				<MvWHILECONTINUE>
+			</MvIF>
+		</MvIF>
+
+		<MvASSIGN NAME = "l.out"	VALUE = "{ l.out $ '&' }">
+		<MvASSIGN NAME = "l.rest"	VALUE = "{ substring( l.rest, 2, len( l.rest ) - 1 ) }">
+	</MvWHILE>
+
+	<MvFUNCTIONRETURN VALUE = "{ l.out }">
+</MvFUNCTION>
+
+<MvCOMMENT>The character for one entity name (without "&" and ";"), or empty when it isn't known.</MvCOMMENT>
+<MvFUNCTION NAME = "FeedBuilder_Entity_Char" PARAMETERS = "name" STANDARDOUTPUTLEVEL = "">
+	<MvIF EXPR = "{ substring( l.name, 1, 1 ) EQ '#' }">
+		<MvASSIGN NAME = "l.digits" VALUE = "{ substring( l.name, 2, len( l.name ) - 1 ) }">
+		<MvASSIGN NAME = "l.code"	VALUE = 0>
+
+		<MvIF EXPR = "{ ( substring( l.digits, 1, 1 ) EQ 'x' ) OR ( substring( l.digits, 1, 1 ) EQ 'X' ) }">
+			<MvASSIGN NAME = "l.digits" VALUE = "{ tolower( substring( l.digits, 2, len( l.digits ) - 1 ) ) }">
+			<MvIF EXPR = "{ NOT len( l.digits ) }">
+				<MvFUNCTIONRETURN VALUE = "">
+			</MvIF>
+
+			<MvASSIGN NAME = "l.pos" VALUE = 1>
+			<MvWHILE EXPR = "{ l.pos LE len( l.digits ) }">
+				<MvASSIGN NAME = "l.digit" VALUE = "{ substring( l.digits, l.pos, 1 ) IN '0123456789abcdef' }">
+				<MvIF EXPR = "{ NOT l.digit }">
+					<MvFUNCTIONRETURN VALUE = "">
+				</MvIF>
+				<MvASSIGN NAME = "l.code"	VALUE = "{ ( l.code * 16 ) + l.digit - 1 }">
+				<MvASSIGN NAME = "l.pos"	VALUE = "{ l.pos + 1 }">
+			</MvWHILE>
+		<MvELSE>
+			<MvIF EXPR = "{ NOT len( l.digits ) OR NOT isdigit( l.digits ) }">
+				<MvFUNCTIONRETURN VALUE = "">
+			</MvIF>
+			<MvASSIGN NAME = "l.code" VALUE = "{ l.digits + 0 }">
+		</MvIF>
+
+		<MvFUNCTIONRETURN VALUE = "{ FeedBuilder_UTF8_Char( l.code ) }">
+	</MvIF>
+
+	<MvASSIGN NAME = "l.names" VALUE = "{ ',nbsp=32,amp=38,lt=60,gt=62,quot=34,apos=39,mdash=8212,ndash=8211,lsquo=8216,rsquo=8217,sbquo=8218,ldquo=8220,rdquo=8221,bdquo=8222,hellip=8230,bull=8226,middot=183,trade=8482,reg=174,copy=169,deg=176,frac12=189,frac14=188,frac34=190,times=215,divide=247,plusmn=177,micro=181,para=182,sect=167,cent=162,pound=163,euro=8364,yen=165,laquo=171,raquo=187,prime=8242,Prime=8243,iexcl=161,iquest=191,agrave=224,aacute=225,acirc=226,atilde=227,auml=228,aring=229,aelig=230,ccedil=231,egrave=232,eacute=233,ecirc=234,euml=235,igrave=236,iacute=237,icirc=238,iuml=239,ntilde=241,ograve=242,oacute=243,ocirc=244,otilde=245,ouml=246,oslash=248,ugrave=249,uacute=250,ucirc=251,uuml=252,yacute=253,yuml=255,szlig=223,Agrave=192,Aacute=193,Acirc=194,Atilde=195,Auml=196,Aring=197,AElig=198,Ccedil=199,Egrave=200,Eacute=201,Ecirc=202,Euml=203,Igrave=204,Iacute=205,Icirc=206,Iuml=207,Ntilde=209,Ograve=210,Oacute=211,Ocirc=212,Otilde=213,Ouml=214,Oslash=216,Ugrave=217,Uacute=218,Ucirc=219,Uuml=220,Yacute=221,' }">
+	<MvASSIGN NAME = "l.pos" VALUE = "{ ( ',' $ l.name $ '=' ) IN l.names }">
+	<MvIF EXPR = "{ NOT l.pos }">
+		<MvFUNCTIONRETURN VALUE = "">
+	</MvIF>
+
+	<MvASSIGN NAME = "l.start"	VALUE = "{ l.pos + len( l.name ) + 2 }">
+	<MvASSIGN NAME = "l.tail"	VALUE = "{ substring( l.names, l.start, len( l.names ) - l.start + 1 ) }">
+	<MvFUNCTIONRETURN VALUE = "{ FeedBuilder_UTF8_Char( substring( l.tail, 1, ( ',' IN l.tail ) - 1 ) + 0 ) }">
+</MvFUNCTION>
+
+<MvCOMMENT>A Unicode code point as UTF-8, or empty for one that isn't a valid character. 160 (non-breaking space) is written as a plain space.</MvCOMMENT>
+<MvFUNCTION NAME = "FeedBuilder_UTF8_Char" PARAMETERS = "code" STANDARDOUTPUTLEVEL = "">
+	<MvIF EXPR = "{ l.code EQ 160 }">
+		<MvFUNCTIONRETURN VALUE = " ">
+	<MvELSEIF EXPR = "{ ( l.code LT 9 ) OR ( ( l.code GE 55296 ) AND ( l.code LE 57343 ) ) OR ( l.code GT 1114111 ) }">
+		<MvFUNCTIONRETURN VALUE = "">
+	<MvELSEIF EXPR = "{ l.code LT 128 }">
+		<MvFUNCTIONRETURN VALUE = "{ asciichar( l.code ) }">
+	<MvELSEIF EXPR = "{ l.code LT 2048 }">
+		<MvFUNCTIONRETURN VALUE = "{ asciichar( 192 + int( l.code / 64 ) ) $ asciichar( 128 + ( l.code MOD 64 ) ) }">
+	<MvELSEIF EXPR = "{ l.code LT 65536 }">
+		<MvFUNCTIONRETURN VALUE = "{ asciichar( 224 + int( l.code / 4096 ) ) $ asciichar( 128 + ( int( l.code / 64 ) MOD 64 ) ) $ asciichar( 128 + ( l.code MOD 64 ) ) }">
+	</MvIF>
+
+	<MvFUNCTIONRETURN VALUE = "{ asciichar( 240 + int( l.code / 262144 ) ) $ asciichar( 128 + ( int( l.code / 4096 ) MOD 64 ) ) $ asciichar( 128 + ( int( l.code / 64 ) MOD 64 ) ) $ asciichar( 128 + ( l.code MOD 64 ) ) }">
 </MvFUNCTION>
 
 <MvCOMMENT>
@@ -4896,19 +5082,28 @@
 	<MvFUNCTIONRETURN VALUE = 1>
 </MvFUNCTION>
 
-<MvFUNCTION NAME = "FeedBuilder_Emit_Product_Rows" PARAMETERS = "product var, catalog var, fieldmap var, expand_variants, max_rows, rows var, row_count var" STANDARDOUTPUTLEVEL = "">
+<MvCOMMENT>
+	|
+	| The feed's filter is applied here, not by the caller: to each variant row (with the variant's
+	| own code, price and stock) when variants are expanded and the product has some, otherwise to
+	| the product. Before 1.0.2 it was applied to the master only, so a master priced at 0 with its
+	| prices on the options failed "price greater than 0" and every variant was dropped.
+	|
+</MvCOMMENT>
+<MvFUNCTION NAME = "FeedBuilder_Emit_Product_Rows" PARAMETERS = "product var, catalog var, fieldmap var, filter var, expand_variants, max_rows, rows var, row_count var" STANDARDOUTPUTLEVEL = "">
 	<MvIF EXPR = "{ NOT expand_variants }">
-		<MvASSIGN NAME = "l.row_count" VALUE = "{ l.row_count + 1 }">
-		<MvFUNCTIONRETURN VALUE = "{ FeedBuilder_Apply_FieldMap( l.fieldmap, l.product, l.catalog, l.rows[ l.row_count ], 'product' ) }">
+		<MvFUNCTIONRETURN VALUE = "{ FeedBuilder_Emit_Single_Product_Row( l.product, l.catalog, l.fieldmap, l.filter, l.rows, l.row_count ) }">
 	</MvIF>
 
 	<MvASSIGN NAME = "l.variants"	VALUE = "">
 	<MvASSIGN NAME = "l.has_list"	VALUE = "{ [ g.Module_Library_DB ].ProductVariantList_Load_Product( l.product:id, l.variants ) }">
 
 	<MvIF EXPR = "{ ( NOT l.has_list ) OR ( NOT miva_array_elements( l.variants ) ) }">
-		<MvASSIGN NAME = "l.row_count" VALUE = "{ l.row_count + 1 }">
-		<MvFUNCTIONRETURN VALUE = "{ FeedBuilder_Apply_FieldMap( l.fieldmap, l.product, l.catalog, l.rows[ l.row_count ], 'product' ) }">
+		<MvFUNCTIONRETURN VALUE = "{ FeedBuilder_Emit_Single_Product_Row( l.product, l.catalog, l.fieldmap, l.filter, l.rows, l.row_count ) }">
 	</MvIF>
+
+	<MvASSIGN NAME = "l.shared" VALUE = "">
+	<MvASSIGN NAME = "l.discard" VALUE = "{ FeedBuilder_Load_Shared_Parts( l.product:id, l.shared ) }">
 
 	<MvCOMMENT>
 		|
@@ -4919,12 +5114,11 @@
 		|
 	</MvCOMMENT>
 	<MvIF EXPR = "{ FeedBuilder_FieldMap_Is_RawRow( l.fieldmap ) }">
-		<MvIF EXPR = "{ FeedBuilder_Emit_RawRow_Variants( l.product, l.catalog, l.fieldmap, l.variants, l.max_rows, l.rows, l.row_count ) }">
+		<MvIF EXPR = "{ FeedBuilder_Emit_RawRow_Variants( l.product, l.catalog, l.fieldmap, l.filter, l.shared, l.variants, l.max_rows, l.rows, l.row_count ) }">
 			<MvFUNCTIONRETURN VALUE = 1>
 		</MvIF>
 
-		<MvASSIGN NAME = "l.row_count" VALUE = "{ l.row_count + 1 }">
-		<MvFUNCTIONRETURN VALUE = "{ FeedBuilder_Apply_FieldMap( l.fieldmap, l.product, l.catalog, l.rows[ l.row_count ], 'product' ) }">
+		<MvFUNCTIONRETURN VALUE = "{ FeedBuilder_Emit_Single_Product_Row( l.product, l.catalog, l.fieldmap, l.filter, l.rows, l.row_count ) }">
 	</MvIF>
 
 	<MvCOMMENT>
@@ -4945,91 +5139,11 @@
 			<MvFUNCTIONRETURN VALUE = 1>
 		</MvIF>
 
-		<MvCOMMENT>Start from the parent product so title/description/image/link/active all inherit by default.</MvCOMMENT>
-		<MvASSIGN NAME = "l.variant_product" VALUE = "{ l.product }">
+		<MvASSIGN NAME = "l.variant_product" VALUE = "">
+		<MvASSIGN NAME = "l.discard" VALUE = "{ FeedBuilder_Variant_Product( l.product, l.variant, l.product_dimensions, l.shared, l.variant_product ) }">
 
-		<MvIF EXPR = "{ l.variant:part_count GE 1 }">
-			<MvASSIGN NAME = "l.part" VALUE = "{ l.variant:parts[ 1 ] }">
-
-			<MvCOMMENT>
-				|
-				| ProductVariantList_Load_Product's SELECT (lib/dbeng/productvariants.mv) is `p.*, pvp.product_id
-				| AS product_id, pvp.variant_id AS variant_id, p.disp_order AS part_disp_order, pvp.quantity AS
-				| part_quantity, ...`. "p" is the part's own Products row, unaliased, so the part's
-				| id/code/sku/active are plain :id/:code/:sku/:active. :product_id is a separate aliased column
-				| holding the parent product's id. Using :product_id as the part's id silently reads the untracked
-				| master's inventory, and there is no :product_code member (that naming comes from a JSON API
-				| function, not this LSK loader).
-				|
-			</MvCOMMENT>
-			<MvASSIGN NAME = "l.variant_product:code" VALUE = "{ l.part:code }">
-
-			<MvIF EXPR = "{ len( l.part:sku ) }">
-				<MvASSIGN NAME = "l.variant_product:sku" VALUE = "{ l.part:sku }">
-			<MvELSE>
-				<MvASSIGN NAME = "l.variant_product:sku" VALUE = "{ l.part:code }">
-			</MvIF>
-
-			<MvCOMMENT>
-				|
-				| Variant-level override, part first then parent: a description (or custom field value) filled in
-				| on the variant's part product, e.g. a color-specific description, wins over the parent's. An
-				| empty part field falls back to the parent's value, already in l.variant_product from the copy
-				| above. __variant_part_id is stashed so FeedBuilder_Resolve_Field_Value's custom-field branch can
-				| do the same part-first lookup for any custom field.
-				|
-			</MvCOMMENT>
-			<MvCOMMENT>The part's Products row is already on l.part (ProductVariantList_Load_Product selects p.*), so its description needs no separate Product_Load_ID.</MvCOMMENT>
-			<MvIF EXPR = "{ len( l.part:descrip ) }">
-				<MvASSIGN NAME = "l.variant_product:descrip" VALUE = "{ l.part:descrip }">
-			</MvIF>
-
-			<MvASSIGN NAME = "l.variant_product:__variant_part_id" VALUE = "{ l.part:id }">
-		</MvIF>
-
-		<MvCOMMENT>LSK pricing math (handles the sum-of-parts case; see the comment block above) instead of reimplementing the three pricing methods.</MvCOMMENT>
-
-		<MvASSIGN NAME = "l.v_price"	VALUE = 0>
-		<MvASSIGN NAME = "l.v_cost"		VALUE = 0>
-		<MvASSIGN NAME = "l.v_weight"	VALUE = 0>
-		<MvASSIGN NAME = "l.discard" VALUE = "{ [ g.Module_Library_DB ].ProductVariant_Sum_Pricing( l.product:id, l.variant:variant_id, l.v_price, l.v_cost, l.v_weight ) }">
-
-		<MvASSIGN NAME = "l.variant_product:price"	 VALUE = "{ l.v_price }">
-		<MvASSIGN NAME = "l.variant_product:cost"	 VALUE = "{ l.v_cost }">
-		<MvASSIGN NAME = "l.variant_product:weight" VALUE = "{ l.v_weight }">
-
-		<MvASSIGN NAME = "l.variant_product:item_group_id" VALUE = "{ l.product:code }">
-		<MvASSIGN NAME = "l.variant_product:__variant_id"	VALUE = "{ l.variant:variant_id }">
-
-		<MvCOMMENT>
-			|
-			| Stashed for FeedBuilder_Resolve_Field_Value's "Availability"/"Inventory Count" fields: each
-			| part's own inventory (FeedBuilder_Part_In_Stock/FeedBuilder_Part_Inventory_Count, read from the
-			| preload by FeedBuilder_Load_Parts_Inventory) decides the variant's stock, not the parent's
-			| inventory.
-			|
-		</MvCOMMENT>
-		<MvASSIGN NAME = "l.variant_product:__variant_parts"		VALUE = "{ l.variant:parts }">
-		<MvASSIGN NAME = "l.variant_product:__variant_part_count"	VALUE = "{ l.variant:part_count }">
-
-		<MvREFERENCEARRAY NAME = "l.dimensions" VARIABLE = "l.product_dimensions">
-			<MvMEMBER NAME = "{ 'v' $ l.variant:variant_id }">
-		</MvREFERENCEARRAY>
-
-		<MvASSIGN NAME = "l.variant_product:__variant_options" VALUE = "{ l.dimensions }">
-
-		<MvASSIGN NAME = "l.suffix" VALUE = "">
-		<MvFOREACH ITERATOR = "l.dim" ARRAY = "l.dimensions">
-			<MvASSIGN NAME = "l.variant_product" MEMBER = "{ l.dim:attr_code }" VALUE = "{ l.dim:option_value }">
-
-			<MvIF EXPR = "{ len( l.suffix ) }">
-				<MvASSIGN NAME = "l.suffix" VALUE = "{ l.suffix $ ', ' }">
-			</MvIF>
-			<MvASSIGN NAME = "l.suffix" VALUE = "{ l.suffix $ l.dim:option_value }">
-		</MvFOREACH>
-
-		<MvIF EXPR = "{ len( l.suffix ) }">
-			<MvASSIGN NAME = "l.variant_product:name" VALUE = "{ l.product:name $ ' (' $ l.suffix $ ')' }">
+		<MvIF EXPR = "{ NOT FeedBuilder_Filter_Matches( l.variant_product, l.catalog, l.filter, 'product' ) }">
+			<MvFOREACHCONTINUE>
 		</MvIF>
 
 		<MvASSIGN NAME = "l.row_count" VALUE = "{ l.row_count + 1 }">
@@ -5037,6 +5151,160 @@
 	</MvFOREACH>
 
 	<MvFUNCTIONRETURN VALUE = 1>
+</MvFUNCTION>
+
+<MvCOMMENT>
+	|
+	| One variant's row record (see the variant expansion comment above FeedBuilder_Filter_Matches):
+	| the parent product with the part's code, SKU and description, the variant's pricing, stock parts
+	| and option values. shared comes from FeedBuilder_Load_Shared_Parts.
+	|
+</MvCOMMENT>
+<MvFUNCTION NAME = "FeedBuilder_Variant_Product" PARAMETERS = "product var, variant var, product_dimensions var, shared var, variant_product var" STANDARDOUTPUTLEVEL = "">
+	<MvCOMMENT>Start from the parent product so title/description/image/link/active all inherit by default.</MvCOMMENT>
+	<MvASSIGN NAME = "l.variant_product" VALUE = "{ l.product }">
+
+	<MvIF EXPR = "{ l.variant:part_count GE 1 }">
+		<MvASSIGN NAME = "l.part" VALUE = "{ l.variant:parts[ 1 ] }">
+
+		<MvCOMMENT>
+			|
+			| ProductVariantList_Load_Product's SELECT (lib/dbeng/productvariants.mv) is `p.*, pvp.product_id
+			| AS product_id, pvp.variant_id AS variant_id, p.disp_order AS part_disp_order, pvp.quantity AS
+			| part_quantity, ...`. "p" is the part's own Products row, unaliased, so the part's
+			| id/code/sku/active are plain :id/:code/:sku/:active. :product_id is a separate aliased column
+			| holding the parent product's id. Using :product_id as the part's id silently reads the untracked
+			| master's inventory, and there is no :product_code member (that naming comes from a JSON API
+			| function, not this LSK loader).
+			|
+		</MvCOMMENT>
+		<MvASSIGN NAME = "l.variant_product:code" VALUE = "{ l.part:code }">
+
+		<MvIF EXPR = "{ len( l.part:sku ) }">
+			<MvASSIGN NAME = "l.variant_product:sku" VALUE = "{ l.part:sku }">
+		<MvELSE>
+			<MvASSIGN NAME = "l.variant_product:sku" VALUE = "{ l.part:code }">
+		</MvIF>
+
+		<MvCOMMENT>
+			|
+			| Variant-level override, part first then parent: a description (or custom field value) filled in
+			| on the variant's part product, e.g. a color-specific description, wins over the parent's. An
+			| empty part field falls back to the parent's value, already in l.variant_product from the copy
+			| above. __variant_part_id is stashed so FeedBuilder_Resolve_Field_Value's custom-field branch can
+			| do the same part-first lookup for any custom field.
+			|
+		</MvCOMMENT>
+		<MvCOMMENT>The part's Products row is already on l.part (ProductVariantList_Load_Product selects p.*), so its description needs no separate Product_Load_ID.</MvCOMMENT>
+		<MvIF EXPR = "{ len( l.part:descrip ) }">
+			<MvASSIGN NAME = "l.variant_product:descrip" VALUE = "{ l.part:descrip }">
+		</MvIF>
+
+		<MvASSIGN NAME = "l.variant_product:__variant_part_id" VALUE = "{ l.part:id }">
+
+		<MvCOMMENT>A part shared with a product that has a lower id keeps its code there; here it gets "-" and this product's code, so item ids stay unique.</MvCOMMENT>
+		<MvREFERENCEARRAY NAME = "l.owner" VARIABLE = "l.shared">
+			<MvMEMBER NAME = "{ 'p' $ l.part:id }">
+		</MvREFERENCEARRAY>
+		<MvIF EXPR = "{ l.owner AND ( l.owner NE l.product:id ) }">
+			<MvASSIGN NAME = "l.variant_product:code" VALUE = "{ l.part:code $ '-' $ l.product:code }">
+		</MvIF>
+	</MvIF>
+
+	<MvCOMMENT>LSK pricing math (handles the sum-of-parts case; see the comment block above) instead of reimplementing the three pricing methods.</MvCOMMENT>
+
+	<MvASSIGN NAME = "l.v_price"	VALUE = 0>
+	<MvASSIGN NAME = "l.v_cost"		VALUE = 0>
+	<MvASSIGN NAME = "l.v_weight"	VALUE = 0>
+	<MvASSIGN NAME = "l.discard" VALUE = "{ [ g.Module_Library_DB ].ProductVariant_Sum_Pricing( l.product:id, l.variant:variant_id, l.v_price, l.v_cost, l.v_weight ) }">
+
+	<MvASSIGN NAME = "l.variant_product:price"	 VALUE = "{ l.v_price }">
+	<MvASSIGN NAME = "l.variant_product:cost"	 VALUE = "{ l.v_cost }">
+	<MvASSIGN NAME = "l.variant_product:weight" VALUE = "{ l.v_weight }">
+
+	<MvASSIGN NAME = "l.variant_product:item_group_id" VALUE = "{ l.product:code }">
+	<MvASSIGN NAME = "l.variant_product:__variant_id"	VALUE = "{ l.variant:variant_id }">
+
+	<MvCOMMENT>
+		|
+		| Stashed for FeedBuilder_Resolve_Field_Value's "Availability"/"Inventory Count" fields: each
+		| part's own inventory (FeedBuilder_Part_In_Stock/FeedBuilder_Part_Inventory_Count, read from the
+		| preload by FeedBuilder_Load_Parts_Inventory) decides the variant's stock, not the parent's
+		| inventory.
+		|
+	</MvCOMMENT>
+	<MvASSIGN NAME = "l.variant_product:__variant_parts"		VALUE = "{ l.variant:parts }">
+	<MvASSIGN NAME = "l.variant_product:__variant_part_count"	VALUE = "{ l.variant:part_count }">
+
+	<MvREFERENCEARRAY NAME = "l.dimensions" VARIABLE = "l.product_dimensions">
+		<MvMEMBER NAME = "{ 'v' $ l.variant:variant_id }">
+	</MvREFERENCEARRAY>
+
+	<MvASSIGN NAME = "l.variant_product:__variant_options" VALUE = "{ l.dimensions }">
+
+	<MvASSIGN NAME = "l.suffix" VALUE = "">
+	<MvFOREACH ITERATOR = "l.dim" ARRAY = "l.dimensions">
+		<MvASSIGN NAME = "l.variant_product" MEMBER = "{ l.dim:attr_code }" VALUE = "{ l.dim:option_value }">
+
+		<MvIF EXPR = "{ len( l.suffix ) }">
+			<MvASSIGN NAME = "l.suffix" VALUE = "{ l.suffix $ ', ' }">
+		</MvIF>
+		<MvASSIGN NAME = "l.suffix" VALUE = "{ l.suffix $ l.dim:option_value }">
+	</MvFOREACH>
+
+	<MvIF EXPR = "{ len( l.suffix ) }">
+		<MvASSIGN NAME = "l.variant_product:name" VALUE = "{ l.product:name $ ' (' $ l.suffix $ ')' }">
+	</MvIF>
+
+	<MvFUNCTIONRETURN VALUE = 1>
+</MvFUNCTION>
+
+<MvCOMMENT>Emits the product as one row when it passes the filter. Returns 1.</MvCOMMENT>
+<MvFUNCTION NAME = "FeedBuilder_Emit_Single_Product_Row" PARAMETERS = "product var, catalog var, fieldmap var, filter var, rows var, row_count var" STANDARDOUTPUTLEVEL = "">
+	<MvIF EXPR = "{ NOT FeedBuilder_Filter_Matches( l.product, l.catalog, l.filter, 'product' ) }">
+		<MvFUNCTIONRETURN VALUE = 1>
+	</MvIF>
+
+	<MvASSIGN NAME = "l.row_count" VALUE = "{ l.row_count + 1 }">
+	<MvFUNCTIONRETURN VALUE = "{ FeedBuilder_Apply_FieldMap( l.fieldmap, l.product, l.catalog, l.rows[ l.row_count ], 'product' ) }">
+</MvFUNCTION>
+
+<MvCOMMENT>
+	|
+	| Variant parts that this product shares with other active products. Some stores sell one part
+	| under two products (the same size as a tablecloth and as a sheet), and channels reject a feed
+	| with the same item id twice. Sets shared:p<part_id> to the lowest id among the active products
+	| that use the part: that product keeps the part's code, the others append their own code
+	| (FeedBuilder_Variant_Product). The lowest id is also the product a Data Builder field stores the
+	| part's value under (FeedDataField_Variant_Record), so the two agree. Returns the count.
+	|
+</MvCOMMENT>
+<MvFUNCTION NAME = "FeedBuilder_Load_Shared_Parts" PARAMETERS = "product_id, shared var" STANDARDOUTPUTLEVEL = "">
+	<MvASSIGN NAME = "l.shared" VALUE = "">
+
+	<MvOPENVIEW NAME	= "Merchant"
+				VIEW	= "FeedBuilderSharedParts"
+				QUERY	= "{ 'SELECT pvp.part_id AS part_id, MIN( o.product_id ) AS owner_id, COUNT( DISTINCT o.product_id ) AS owners
+							  FROM ' $ g.Store_Table_Prefix $ 'ProductVariantParts pvp, ' $ g.Store_Table_Prefix $ 'ProductVariantParts o, ' $ g.Store_Table_Prefix $ 'Products m
+							  WHERE pvp.product_id = ? AND o.part_id = pvp.part_id AND m.id = o.product_id AND m.active = 1
+							  GROUP BY pvp.part_id' }"
+				FIELDS	= "l.product_id">
+	<MvIF EXPR = "{ g.MvOPENVIEW_Error }">
+		<MvFUNCTIONRETURN VALUE = 0>
+	</MvIF>
+
+	<MvASSIGN NAME = "l.count" VALUE = 0>
+	<MvWHILE EXPR = "{ NOT FeedBuilderSharedParts.d.EOF }">
+		<MvIF EXPR = "{ FeedBuilderSharedParts.d.owners GT 1 }">
+			<MvASSIGN NAME = "l.count" VALUE = "{ l.count + 1 }">
+			<MvASSIGN NAME = "l.shared" MEMBER = "{ 'p' $ FeedBuilderSharedParts.d.part_id }" VALUE = "{ FeedBuilderSharedParts.d.owner_id }">
+		</MvIF>
+		<MvSKIP NAME = "Merchant" VIEW = "FeedBuilderSharedParts" ROWS = 1>
+	</MvWHILE>
+
+	<MvCLOSEVIEW NAME = "Merchant" VIEW = "FeedBuilderSharedParts">
+
+	<MvFUNCTIONRETURN VALUE = "{ l.count }">
 </MvFUNCTION>
 
 <MvCOMMENT>
@@ -5049,7 +5317,7 @@
 	| when the mapped source isn't a module custom field.
 	|
 </MvCOMMENT>
-<MvFUNCTION NAME = "FeedBuilder_Emit_RawRow_Variants" PARAMETERS = "product var, catalog var, fieldmap var, variants var, max_rows, rows var, row_count var" STANDARDOUTPUTLEVEL = "">
+<MvFUNCTION NAME = "FeedBuilder_Emit_RawRow_Variants" PARAMETERS = "product var, catalog var, fieldmap var, filter var, shared var, variants var, max_rows, rows var, row_count var" STANDARDOUTPUTLEVEL = "">
 	<MvASSIGN NAME = "l.field_code"	VALUE = "{ l.fieldmap[ 1 ]:source }">
 	<MvASSIGN NAME = "l.output"		VALUE = "{ l.fieldmap[ 1 ]:output_name }">
 
@@ -5063,7 +5331,16 @@
 		<MvFUNCTIONRETURN VALUE = 0>
 	</MvIF>
 
-	<MvASSIGN NAME = "l.emitted" VALUE = 0>
+	<MvCOMMENT>The filter needs each variant's own record, which costs a pricing lookup per variant, so it's only built when the feed has rules.</MvCOMMENT>
+	<MvASSIGN NAME = "l.filtering" VALUE = "{ miva_array_elements( l.filter:rules ) GT 0 }">
+	<MvIF EXPR = "{ l.filtering }">
+		<MvASSIGN NAME = "l.product_dimensions" VALUE = "">
+		<MvASSIGN NAME = "l.discard" VALUE = "{ FeedBuilder_Load_Product_Dimensions( l.product:id, l.product_dimensions ) }">
+		<MvASSIGN NAME = "l.discard" VALUE = "{ FeedBuilder_Load_Parts_Inventory( l.variants ) }">
+	</MvIF>
+
+	<MvASSIGN NAME = "l.emitted"	VALUE = 0>
+	<MvASSIGN NAME = "l.found"		VALUE = 0>
 	<MvFOREACH ITERATOR = "l.variant" ARRAY = "l.variants">
 		<MvIF EXPR = "{ l.max_rows AND ( l.row_count GE l.max_rows ) }">
 			<MvFOREACHSTOP>
@@ -5074,6 +5351,24 @@
 		</MvIF>
 
 		<MvASSIGN NAME = "l.part_id"	VALUE = "{ l.variant:parts[ 1 ]:id }">
+
+		<MvCOMMENT>A shared part's stored value belongs to the lowest-id product that uses it (see FeedBuilder_Load_Shared_Parts); it is output there only, so the item id appears once.</MvCOMMENT>
+		<MvREFERENCEARRAY NAME = "l.owner" VARIABLE = "l.shared">
+			<MvMEMBER NAME = "{ 'p' $ l.part_id }">
+		</MvREFERENCEARRAY>
+		<MvIF EXPR = "{ l.owner AND ( l.owner NE l.product:id ) }">
+			<MvASSIGN NAME = "l.found" VALUE = 1>
+			<MvFOREACHCONTINUE>
+		</MvIF>
+
+		<MvIF EXPR = "{ l.filtering }">
+			<MvASSIGN NAME = "l.variant_product" VALUE = "">
+			<MvASSIGN NAME = "l.discard" VALUE = "{ FeedBuilder_Variant_Product( l.product, l.variant, l.product_dimensions, l.shared, l.variant_product ) }">
+			<MvIF EXPR = "{ NOT FeedBuilder_Filter_Matches( l.variant_product, l.catalog, l.filter, 'product' ) }">
+				<MvASSIGN NAME = "l.found" VALUE = 1>
+				<MvFOREACHCONTINUE>
+			</MvIF>
+		</MvIF>
 		<MvASSIGN NAME = "l.value"		VALUE = "">
 		<MvIF EXPR = "{ NOT FeedBuilder_CF_Mapped_Value( l.product:id, l.part_id, l.customfield, l.cf_pos, l.value ) }">
 			<MvASSIGN NAME = "l.value" VALUE = "{ [ g.Module_Root $ l.customfield:module:module ].Module_Product_Field_Value( l.customfield:module, l.part_id, l.field_code ) }">
@@ -5089,7 +5384,8 @@
 		<MvASSIGN NAME = "l.emitted"	VALUE = "{ l.emitted + 1 }">
 	</MvFOREACH>
 
-	<MvFUNCTIONRETURN VALUE = "{ l.emitted GT 0 }">
+	<MvCOMMENT>Variants skipped by the filter or as another product's shared part still count as handled, so the product's own value isn't output in their place.</MvCOMMENT>
+	<MvFUNCTIONRETURN VALUE = "{ ( l.emitted GT 0 ) OR l.found }">
 </MvFUNCTION>
 
 <MvCOMMENT>Categories have no variants: always one row per matched category.</MvCOMMENT>
@@ -9076,7 +9372,7 @@ So a Queued Records task running right after an All Records task is expected. Ru
 </MvCOMMENT>
 <MvFUNCTION NAME = "FeedDataField_Apply_Transform" PARAMETERS = "value, transform" STANDARDOUTPUTLEVEL = "">
 	<MvIF EXPR = "{ l.transform EQ 'strip_html' }">
-		<MvFUNCTIONRETURN VALUE = "{ FeedBuilder_Single_Line( miva_html_strip( l.value, '' ) ) }">
+		<MvFUNCTIONRETURN VALUE = "{ FeedBuilder_Strip_HTML( l.value ) }">
 	<MvELSEIF EXPR = "{ l.transform EQ 'full_image_url' AND len( l.value ) }">
 		<MvCOMMENT>A comma-separated list (Additional Images) has each path converted.</MvCOMMENT>
 		<MvASSIGN NAME = "l.out"	VALUE = "">

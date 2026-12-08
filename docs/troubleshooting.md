@@ -13,6 +13,16 @@ This happens with Use Value as Feed when the feed's Header text and the Data Bui
 - Compare the column line in the feed's Header tab with the field order on the Data Builder field's Mapping tab. They must list the same fields in the same order.
 - If the mapping changed, the stored rows still have the old columns until they're recomputed. Run the field's All Products task, wait for the Queued task to stop, then run the feed.
 
+## Products with variants are missing
+
+- In versions before 1.0.2, conditions were checked against the product, not its variants. A store that prices its products at 0 and puts the prices on the options lost every variant to the "Price greater than 0" condition the ready-made files use. Update to 1.0.2.
+- A variant only appears when it matches the conditions with its own price and stock.
+
+## A channel reports duplicate item ids
+
+- Some stores use one variant part in two products. From 1.0.2 the part keeps its code under one product and gets the other product's code as a suffix under the others. See [Parts shared by several products](feed-builder/variants.md#parts-shared-by-several-products).
+- Two products with the same SKU give the same id when `item_id` is mapped to SKU. Map it to Product Code.
+
 ## Color and size columns are empty
 
 - The product needs variants, and the feed needs **Include product variants as separate feed rows** on. Attribute columns are only filled on variant rows.
@@ -30,6 +40,7 @@ The variant row's **name** in Data Builder is the variant part's own product nam
 - Image URLs use the domain's Root Directory for Graphics. Check it under Domain Settings.
 - Main Image uses one image type. If products have no image of that type, the column is empty. Check the type code, for example `main`.
 - Additional Images only includes the types you chose. Images added without a type need "Images with no image type".
+- Before 1.0.2, a file name with spaces gave a URL with spaces, which channels reject. Update to 1.0.2, which percent-encodes image URLs.
 
 ## Sale price is always empty
 
