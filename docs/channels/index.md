@@ -51,7 +51,7 @@ Each file's comment at the top lists the same steps and the channel's own notes.
 
 ## Import
 
-1. Install Feed Builder, and for a `-data-builder.xml` file Data Builder, under **Settings > Utilities**. The import doesn't install them.
+1. Install MivaLabs Feed Builder under **Settings > Modules**. The import doesn't install it.
 2. Go to **Data Management > Import > XML Provisioning** and import the file.
 3. For a `-data-builder.xml` file, run the **Rebuild ... (All Products)** task once: Settings > Store Settings > Scheduled Tasks, select it, Run Scheduled Task(s). Wait for the **Update ... (Queued Products)** task to stop starting itself. See [Scheduled tasks](../data-builder/scheduled-tasks.md#how-a-refresh-runs).
 4. Run the feed with **Process Now**, or wait for its nightly task.

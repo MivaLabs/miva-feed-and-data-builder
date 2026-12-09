@@ -2,7 +2,7 @@
 
 ## 1. Add the field
 
-1. Install MivaLabs Feed Builder under **Settings > Utilities** if it isn't installed yet.
+1. Install MivaLabs Feed Builder under **Settings > Modules** if it isn't installed yet.
 2. Open the **MivaLabs Data Builder** tab under **Settings > Utilities**. It lists every field.
 3. Click **Add Field** and fill in the new row (see the table below).
 4. Click **Save Field**. The new field's page opens.

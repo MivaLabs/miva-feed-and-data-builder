@@ -4,7 +4,7 @@ Feed Builder feeds and Data Builder fields can be set up entirely from a provisi
 
 A feed's or field's settings live on an admin page created with it, so each takes two tags: `Feed_Add` (Feed Builder) or `Field_Add` (Data Builder) creates it and its page, and `Page_Update` fills in the settings on that page.
 
-Install MivaLabs Feed Builder under **Settings > Utilities** before importing. An import doesn't install it, and its tags fail until it's installed.
+Install MivaLabs Feed Builder under **Settings > Modules** before importing. An import doesn't install it, and its tags fail until it's installed.
 
 !!! warning "Page_Update replaces every setting"
     `Page_Update` doesn't merge with what's there. A tag you leave out goes back to its default, and a missing `<FieldMap>` empties the field list. Always send the whole block.

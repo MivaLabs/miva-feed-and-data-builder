@@ -10,7 +10,7 @@ MivaLabs Feed Builder is one compiled file:
 
 1. In the admin, go to **Settings > Domain Settings > Modules**.
 2. Click **Add Module** and upload `mivalabsfeedbuilder_1.0.2.mvc`.
-3. Go to **Settings > Utilities** and click **Install** on MivaLabs Feed Builder.
+3. Go to **Settings > Modules**, search for MivaLabs Feed Builder and click **Install**.
 
 The module does nothing in a store until it's installed there: uploading it to the domain creates no tables, settings or tasks. After installing:
 
@@ -61,7 +61,7 @@ Remove the module in two steps: uninstall it from each store, then delete it fro
 
 1. Delete the MivaLabs Feed Builder feeds under **Marketing > Feeds**. Data Builder fields don't need deleting first.
 2. Delete the module's scheduled tasks under **Settings > Store Settings > Scheduled Tasks**: the feeds' tasks and the Data Builder fields' Recompute Data Builder Field tasks. "Regenerate Queued Feed Builder Feeds" can stay; uninstalling removes it.
-3. Go to **Settings > Utilities** and uninstall MivaLabs Feed Builder.
+3. Go to **Settings > Modules** and uninstall MivaLabs Feed Builder.
 
 Miva refuses to uninstall a module while a feed or scheduled task uses it. The message names which: "is in use by one or more feeds" or "is in use by one or more scheduled tasks".
 
@@ -74,4 +74,4 @@ Export anything you want to keep first. A skin export includes every Feed Builde
 Once the module is uninstalled from every store, delete it under **Settings > Domain Settings > Modules**. While any store still has it installed, Miva reports "is in use by one or more stores, and cannot be deleted".
 
 !!! warning "Removing a module with SQL"
-    If a module is removed by deleting rows in the database instead of uninstalling it, its tables stay behind. Installing it again then fails with errors such as `Table s01_FeedBuilderRegistry already exists`. Uninstall from the Utilities screen instead.
+    If a module is removed by deleting rows in the database instead of uninstalling it, its tables stay behind. Installing it again then fails with errors such as `Table s01_FeedBuilderRegistry already exists`. Uninstall from **Settings > Modules** instead.

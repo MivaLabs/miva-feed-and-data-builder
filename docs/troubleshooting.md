@@ -63,7 +63,7 @@ That's expected. The All Products task works for 4 minutes and starts the Queued
 - The page code must be `FEEDBUILDER_<feed code>` or `FEEDDATAFIELD_<field code>`.
 - `Feed_Add` for a Feed Builder feed needs a `<Settings>` tag, even an empty one, or the builder page isn't created.
 - `ScheduledTask_Add` for a Data Builder task needs the field to exist first.
-- MivaLabs Feed Builder must be installed under Settings > Utilities before the import. An import doesn't install it.
+- MivaLabs Feed Builder must be installed under Settings > Modules before the import. An import doesn't install it.
 
 ## The module "is in use" and can't be removed
 
@@ -71,7 +71,7 @@ Uninstall it from the store first, then delete it from the domain. Delete the Mi
 
 ## "MivaLabs Feed Builder is not installed in this store"
 
-The module was uploaded to the domain but not installed in this store. Install it under Settings > Utilities. Miva lists every uploaded feed module under Add Feed whether or not it's installed.
+The module was uploaded to the domain but not installed in this store. Install it under Settings > Modules. Miva lists every uploaded feed module under Add Feed whether or not it's installed.
 
 ## "Table s01_FeedBuilderRegistry already exists" when installing
 

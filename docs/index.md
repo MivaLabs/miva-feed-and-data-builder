@@ -38,4 +38,4 @@ Feed Builder works on its own. On a large catalog, add Data Builder.
 | Provisioning | Yes | Yes |
 | Skin export | Yes | No |
 
-The module code is `mivalabsfeedbuilder`, version 1.0000. It needs Miva Merchant with module API 10.08 or later. Install it under **Settings > Utilities** before using it.
+The module code is `mivalabsfeedbuilder`, version 1.0000. It needs Miva Merchant with module API 10.08 or later. Install it under **Settings > Modules** before using it.
