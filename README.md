@@ -40,7 +40,7 @@ Start with the Feed Builder file. Use the Data Builder file when the catalog rea
 
 1. Download `mivalabsfeedbuilder_1.0.2.mvc` from this repository.
 2. In the admin, go to **Settings > Domain Settings > Modules**, click **Add Module** and upload the file.
-3. Go to **Settings > Utilities** and click **Install** on MivaLabs Feed Builder.
+3. Go to **Settings > Modules**, search for MivaLabs Feed Builder and click **Install**.
 
 After installing:
 
@@ -84,7 +84,7 @@ Feeds, Data Builder fields, stored rows and scheduled tasks are kept.
 ## Uninstall
 
 1. Delete the module's feeds under **Marketing > Feeds** and their scheduled tasks under **Settings > Store Settings > Scheduled Tasks**.
-2. Uninstall MivaLabs Feed Builder under **Settings > Utilities**. This deletes its tables, settings and stored rows, so export anything you want to keep first.
+2. Uninstall MivaLabs Feed Builder under **Settings > Modules**. This deletes its tables, settings and stored rows, so export anything you want to keep first.
 3. Delete the module under **Settings > Domain Settings > Modules**.
 
 ## Versions
