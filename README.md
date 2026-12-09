@@ -8,7 +8,7 @@ A Miva Merchant module (`mivalabsfeedbuilder`) for building product and category
 ## Install
 
 1. In the admin, go to **Settings > Domain Settings > Modules**, click **Add Module** and upload `mivalabsfeedbuilder_1.0.2.mvc`.
-2. Go to **Settings > Utilities** and install MivaLabs Feed Builder.
+2. Go to **Settings > Modules**, search for MivaLabs Feed Builder and click **Install**.
 
 See [Install the module](docs/getting-started/install.md) for what the install creates and how to uninstall.
 
