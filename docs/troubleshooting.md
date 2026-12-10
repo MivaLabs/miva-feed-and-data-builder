@@ -1,5 +1,15 @@
 # Troubleshooting
 
+## Orders fail with "Unable to find function 'Module_Notify_Product_OutOfStock'"
+
+Creating an order, at checkout or from a basket in the admin, fails with a 500 error like:
+
+```text
+Runtime error in mm5/5.00/features/inv/inv_rt.mvc: lib/dbeng/products.mv: MvDO: Unable to find function 'Module_Notify_Product_OutOfStock'
+```
+
+It happens when the order takes a product to its out-of-stock or low-stock level. Miva then notifies every module that follows product changes, and versions before 1.0.3 didn't have the out-of-stock and low-stock functions. Update to 1.0.3 under **Settings > Domain Settings > Modules**. No other change is needed.
+
 ## The feed file isn't there after Process Now
 
 - Check that file saving is enabled on the feed record, with location `script` and a file name.

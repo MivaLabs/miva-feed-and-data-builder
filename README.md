@@ -7,7 +7,7 @@ A Miva Merchant module (`mivalabsfeedbuilder`) for building product and category
 
 ## Install
 
-1. In the admin, go to **Settings > Domain Settings > Modules**, click **Add Module** and upload `mivalabsfeedbuilder_1.0.2.mvc`.
+1. In the admin, go to **Settings > Domain Settings > Modules**, click **Add Module** and upload `mivalabsfeedbuilder_1.0.3.mvc`.
 2. Go to **Settings > Modules**, search for MivaLabs Feed Builder and click **Install**.
 
 See [Install the module](docs/getting-started/install.md) for what the install creates and how to uninstall.
@@ -27,7 +27,7 @@ Then open http://127.0.0.1:8000. `properdocs build` writes a static site to `sit
 
 | Path | Contents |
 |---|---|
-| `mivalabsfeedbuilder_1.0.2.mv` | Module source |
-| `mivalabsfeedbuilder_1.0.2.mvc` | Compiled module, ready to upload |
+| `mivalabsfeedbuilder_1.0.3.mv` | Module source |
+| `mivalabsfeedbuilder_1.0.3.mvc` | Compiled module, ready to upload |
 | `provisioning/` | Ready-made channel feed files. See [Ready-made channel files](docs/channels/index.md). |
 | `docs/`, `properdocs.yml` | Documentation |
