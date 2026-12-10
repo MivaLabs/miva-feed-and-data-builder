@@ -15,6 +15,10 @@ Feed Builder adds a feed type under **Marketing > Feeds**. Each feed is set up o
 
 Data Builder is for large catalogs. It stores each product's and variant's finished feed row and recomputes only the products that change, so a feed of tens of thousands of rows builds in seconds instead of minutes.
 
+## Troubleshooting
+
+If creating an order fails with "MvDO: Unable to find function 'Module_Notify_Product_OutOfStock'", the store has 1.0.2 or earlier. Update to 1.0.3.
+
 ## Supported channels
 
 | Channel | Feed Builder | With Data Builder | Output file |
@@ -38,7 +42,7 @@ Start with the Feed Builder file. Use the Data Builder file when the catalog rea
 
 ## Install
 
-1. Download `mivalabsfeedbuilder_1.0.2.mvc` from this repository.
+1. Download `mivalabsfeedbuilder_1.0.3.mvc` from this repository.
 2. In the admin, go to **Settings > Domain Settings > Modules**, click **Add Module** and upload the file.
 3. Go to **Settings > Modules**, search for MivaLabs Feed Builder and click **Install**.
 
@@ -91,6 +95,7 @@ Feeds, Data Builder fields, stored rows and scheduled tasks are kept.
 
 | Version | Changes |
 |---|---|
+| 1.0.3 | Fixes orders failing with "Unable to find function 'Module_Notify_Product_OutOfStock'" when an order takes a product out of stock or to its low-stock level. |
 | 1.0.2 | Conditions are checked against each variant, so products priced at 0 with prices on their options keep their variants. Image URLs are encoded. Strip HTML removes HTML comments and decodes entities such as `&nbsp;`. A variant part shared by two products gets a unique item id under each. |
 | 1.0.1 | Adds the (Variant Options) source for the ChatGPT feed's `variant_dict` column. |
 | 1.0.0 | First release. |
@@ -99,10 +104,14 @@ Feeds, Data Builder fields, stored rows and scheduled tasks are kept.
 
 | File | Contents |
 |---|---|
-| `mivalabsfeedbuilder_1.0.2.mvc` | The module. Upload this one. |
-| `mivalabsfeedbuilder_1.0.2.mv` | Source code |
+| `mivalabsfeedbuilder_1.0.3.mvc` | The module. Upload this one. |
+| `mivalabsfeedbuilder_1.0.3.mv` | Source code |
 | `provisioning/` | Ready-made channel feed files |
 | `LICENSE` | MIT license |
+
+## Troubleshooting
+
+If creating an order fails with "MvDO: Unable to find function 'Module_Notify_Product_OutOfStock'", the store has 1.0.2 or earlier. Update to 1.0.3.
 
 ## Support
 

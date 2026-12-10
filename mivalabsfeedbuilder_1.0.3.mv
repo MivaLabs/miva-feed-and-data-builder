@@ -27,7 +27,7 @@
 	<MvASSIGN NAME = "l.module:code"		VALUE = "mivalabsfeedbuilder">
 	<MvASSIGN NAME = "l.module:name"		VALUE = "MivaLabs Feed Builder">
 	<MvASSIGN NAME = "l.module:provider"	VALUE = "MivaLabs">
-	<MvASSIGN NAME = "l.module:version"		VALUE = "1.0200">
+	<MvASSIGN NAME = "l.module:version"		VALUE = "1.0300">
 	<MvASSIGN NAME = "l.module:api_ver"		VALUE = "10.08">
 	<MvASSIGN NAME = "l.module:description"	VALUE = "Builds product and category feeds for Google, Microsoft, Meta, Pinterest, ChatGPT and other channels as CSV, tab or pipe-delimited text, JSON or XML, mapped in the admin with no templates to edit. The Data Builder stores each product's and variant's finished feed row and recomputes only what changes, so feeds for large catalogs build in seconds.">
 	<MvASSIGN NAME = "l.module:features"	VALUE = "util, vis_util, json, feed, component, component_prov, skins, data_store, scheduledtask, not_prod, not_cat, not_inventory, not_variant, not_prodimage, provision_store, fields_prod, fields_prod_map, fields_cat, fields_cat_map">
@@ -70,6 +70,12 @@
 	| comments and decodes HTML entities, and a variant part shared by more than one product gets a unique code under every
 	| product but the first (see FeedBuilder_Load_Shared_Parts). Nothing stored changes.
 	|
+	| 1.0300 (1.0.3): code only. Adds Module_Notify_Product_OutOfStock and Module_Notify_Product_LowStock,
+	| which Miva 10 and later call on every not_prod module when an order or basket change takes a
+	| product to its out-of-stock or low-stock level. Without them, creating that order failed with
+	| "MvDO: Unable to find function 'Module_Notify_Product_OutOfStock'". Also adds the field choice,
+	| boost and relevance callbacks the custom field features can call. Nothing stored changes.
+	|
 </MvCOMMENT>
 <MvFUNCTION NAME = "Module_Upgrade_Store" PARAMETERS = "module var, version" STANDARDOUTPUTLEVEL = "">
 	<MvIF EXPR = "{ l.version LT 1.0100 }">
@@ -78,6 +84,10 @@
 
 	<MvIF EXPR = "{ l.version LT 1.0200 }">
 		<MvASSIGN NAME = "l.discard" VALUE = "{ FeedBuilder_Upgrade_1_0_2( l.module ) }">
+	</MvIF>
+
+	<MvIF EXPR = "{ l.version LT 1.0300 }">
+		<MvASSIGN NAME = "l.discard" VALUE = "{ FeedBuilder_Upgrade_1_0_3( l.module ) }">
 	</MvIF>
 
 	<MvFUNCTIONRETURN VALUE = 1>
@@ -90,6 +100,11 @@
 
 <MvCOMMENT>Upgrade step for 1.0.2. Nothing in the store changes; see Module_Upgrade_Store.</MvCOMMENT>
 <MvFUNCTION NAME = "FeedBuilder_Upgrade_1_0_2" PARAMETERS = "module var" STANDARDOUTPUTLEVEL = "">
+	<MvFUNCTIONRETURN VALUE = 1>
+</MvFUNCTION>
+
+<MvCOMMENT>Upgrade step for 1.0.3. Nothing in the store changes; see Module_Upgrade_Store.</MvCOMMENT>
+<MvFUNCTION NAME = "FeedBuilder_Upgrade_1_0_3" PARAMETERS = "module var" STANDARDOUTPUTLEVEL = "">
 	<MvFUNCTIONRETURN VALUE = 1>
 </MvFUNCTION>
 
@@ -469,6 +484,24 @@
 	<MvASSIGN NAME = "l.db_result" VALUE = "{ FeedDataField_API_Module_Notify_Product_Update( l.module, l.product ) }">
 
 	<MvFUNCTIONRETURN VALUE = "{ l.fb_result AND l.db_result }">
+</MvFUNCTION>
+
+<MvCOMMENT>
+	|
+	| not_prod stock notifications (Module API 10.00 and later). Miva calls these on every not_prod
+	| module from its inventory adjustment (features/inv inv_rt), during checkout and admin order
+	| creation, when the adjustment takes a product to its out-of-stock or low-stock level. The
+	| adjustment already reached Module_Notify_InventoryProductCount_Adjust, which queued the
+	| product's feeds and Data Builder records, so there is nothing more to do here. They must exist:
+	| a missing function is a fatal MvDO error that stops the order.
+	|
+</MvCOMMENT>
+<MvFUNCTION NAME = "Module_Notify_Product_OutOfStock" PARAMETERS = "module var, product var" STANDARDOUTPUTLEVEL = "">
+	<MvFUNCTIONRETURN VALUE = 1>
+</MvFUNCTION>
+
+<MvFUNCTION NAME = "Module_Notify_Product_LowStock" PARAMETERS = "module var, product var" STANDARDOUTPUTLEVEL = "">
+	<MvFUNCTIONRETURN VALUE = 1>
 </MvFUNCTION>
 
 <MvCOMMENT> ===== Feed Builder ===== </MvCOMMENT>
@@ -11699,9 +11732,25 @@ So a Queued Records task running right after an All Records task is expected. Ru
 	|
 </MvCOMMENT>
 <MvFUNCTION NAME = "Module_Product_Field_Capabilities" PARAMETERS = "module var, field_code, capabilities var" STANDARDOUTPUTLEVEL = "">
-	<MvASSIGN NAME = "l.capabilities:query"		VALUE = 0>
-	<MvASSIGN NAME = "l.capabilities:search"	VALUE = 0>
-	<MvASSIGN NAME = "l.capabilities:orderby"	VALUE = 0>
+	<MvASSIGN NAME = "l.capabilities:query"				VALUE = 0>
+	<MvASSIGN NAME = "l.capabilities:search"			VALUE = 0>
+	<MvASSIGN NAME = "l.capabilities:orderby"			VALUE = 0>
+	<MvASSIGN NAME = "l.capabilities:boost"				VALUE = 0>
+	<MvASSIGN NAME = "l.capabilities:orderby_relevance"	VALUE = 0>
+</MvFUNCTION>
+
+<MvCOMMENT>Fields are text, not choice fields, and Capabilities turns off boost and relevance, so Miva doesn't call these. They return safe values in case a later version does.</MvCOMMENT>
+<MvFUNCTION NAME = "Module_Product_Field_Choices" PARAMETERS = "module var, code, choices var" STANDARDOUTPUTLEVEL = "">
+	<MvASSIGN NAME = "l.choices" VALUE = "">
+	<MvFUNCTIONRETURN VALUE = 0>
+</MvFUNCTION>
+
+<MvFUNCTION NAME = "Module_Product_Field_Query_Boost" PARAMETERS = "module var, primary_query var, query var, field_code, operator, value" STANDARDOUTPUTLEVEL = "">
+	<MvFUNCTIONRETURN VALUE = 1>
+</MvFUNCTION>
+
+<MvFUNCTION NAME = "Module_Product_Field_Query_OrderBy_Relevance" PARAMETERS = "module var, query var, search, field_code, weight" STANDARDOUTPUTLEVEL = "">
+	<MvFUNCTIONRETURN VALUE = 1>
 </MvFUNCTION>
 
 <MvCOMMENT>Unreachable (Capabilities reports query = 0); exists only because the feature contract requires it.</MvCOMMENT>
@@ -11888,6 +11937,12 @@ So a Queued Records task running right after an All Records task is expected. Ru
 	<MvASSIGN NAME = "l.capabilities:query"		VALUE = 0>
 	<MvASSIGN NAME = "l.capabilities:search"	VALUE = 0>
 	<MvASSIGN NAME = "l.capabilities:orderby"	VALUE = 0>
+</MvFUNCTION>
+
+<MvCOMMENT>Category fields are text, not choice fields, so Miva doesn't call this; it exists in case a later version does.</MvCOMMENT>
+<MvFUNCTION NAME = "Module_Category_Field_Choices" PARAMETERS = "module var, code, choices var" STANDARDOUTPUTLEVEL = "">
+	<MvASSIGN NAME = "l.choices" VALUE = "">
+	<MvFUNCTIONRETURN VALUE = 0>
 </MvFUNCTION>
 
 <MvFUNCTION NAME = "Module_Category_Field_Query" PARAMETERS = "module var, query var, field_code" STANDARDOUTPUTLEVEL = "">
